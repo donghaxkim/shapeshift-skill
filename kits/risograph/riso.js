@@ -29,14 +29,14 @@ const SCREEN={dot:0,line:128,grain:255};
 
 const VS='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0,1);}';
 const FS=`precision highp float;varying vec2 u;
-uniform sampler2D t0,t1,t2,t3;uniform float k,s,px,grainAmt,cell,ghost,blotch;uniform vec4 W,ROT,ANG,ON;uniform vec2 O0,O1,O2,O3;
+uniform sampler2D t0,t1,t2,t3;uniform float k,s,px,grainAmt,cell,ghost,blotch;uniform vec4 W,ROT,ANG,ON,DN;uniform vec2 O0,O1,O2,O3;
 uniform vec3 P,C0,C1,C2,C3,F0,F1,F2,F3;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return v(p)*.5+v(p*2.03+7.)*.3+v(p*4.1+3.)*.2;}
 mat2 R(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 // one plate through one drum: returns ink coverage 0..1
-float plate(sampler2D tx,vec2 q,vec2 off,float rot,float ang,float wipe,float sd){
+float plate(sampler2D tx,vec2 q,vec2 off,float rot,float ang,float wipe,float sd,float dn){
   vec2 c=vec2(250.);vec2 qp=R(rot*k)*(q-c)+c-off*k;
   // the stencil's edge is not a vector edge: a little wander and tooth
   vec2 wv=(vec2(fb(qp*.9+sd*13.),fb(qp*.9+sd*7.+40.))-.5)*.9*k;
@@ -69,6 +69,7 @@ float plate(sampler2D tx,vec2 q,vec2 off,float rot,float ang,float wipe,float sd
   // little lighter in that shape (and the shape itself leaves a faint grey trace where the plate is empty)
   float gd=texture2D(tx,(qp-vec2(3.,118.))/500.).r;
   cov-=gd*.13*ghost*step(.5,d)*smoothstep(150.,280.,qp.y);
+  cov=mix(cov,1.,dn);                                               // dense: a double-hit brand solid (opts.dense)
   float pin=step(.965,h(floor(qp/(px*1.4))+sd*3.))*smoothstep(.3,.6,v(qp*.08+sd*4.)); // pinholes where the stencil skipped
   cov*=(1.-speck*.8*grainAmt)*(1.-pin*.7*grainAmt);
   // the plate coming through the drum: leading edge feeds top->bottom with a ragged front, ink thin near it
@@ -79,8 +80,8 @@ float plate(sampler2D tx,vec2 q,vec2 off,float rot,float ang,float wipe,float sd
   return clamp(max(ink*mix(1.,cov,k),gh)*wv2,0.,1.);
 }
 void main(){vec2 q=u*500.;
-  float a0=ON.x*plate(t0,q,O0,ROT.x,ANG.x,W.x,1.+s),a1=ON.y*plate(t1,q,O1,ROT.y,ANG.y,W.y,2.+s),
-        a2=ON.z*plate(t2,q,O2,ROT.z,ANG.z,W.z,3.+s),a3=ON.w*plate(t3,q,O3,ROT.w,ANG.w,W.w,4.+s);
+  float a0=ON.x*plate(t0,q,O0,ROT.x,ANG.x,W.x,1.+s,DN.x),a1=ON.y*plate(t1,q,O1,ROT.y,ANG.y,W.y,2.+s,DN.y),
+        a2=ON.z*plate(t2,q,O2,ROT.z,ANG.z,W.z,3.+s,DN.z),a3=ON.w*plate(t3,q,O3,ROT.w,ANG.w,W.w,4.+s,DN.w);
   // clean digital separations at k=0: flat density, flat colours
   vec2 c0=vec2(250.);
   float d0=texture2D(t0,u).r,d1=texture2D(t1,u).r,d2=texture2D(t2,u).r,d3=texture2D(t3,u).r;
@@ -99,8 +100,11 @@ void main(){vec2 q=u*500.;
 window.Riso=function(canvas,opts={}){
   const U=500;
   const cfg=Object.assign({paper:'#f3eee2',registration:1,grain:1,jitterFps:10,cell:5,ghost:1,blotch:1},opts);
+  // ?noboil on the page URL freezes the sheet re-roll (registration, grain, coverage), so scripts/foley_score.py reads
+  // only the marks being printed, not the 10 fps boil (which otherwise scores as hundreds of taps)
+  const NOBOIL=typeof location!=='undefined'&&/[?&#]noboil/.test(location.search+location.hash);
   // per-plate registration scale (e.g. {key:.3} keeps a thin-stroke key plate nearly in register)
-  cfg.reg=Object.assign({},opts.reg||{});
+  cfg.reg=Object.assign({},opts.reg||{});cfg.dense=Object.assign({},opts.dense||{});   // dense:{plate:0..1} a brand solid printed double-hit: no starved patches
   cfg.inks=Object.assign({},opts.inks||{key:'#1d1d22',pink:'#ff48b0',blue:'#0078bf',yellow:'#ffe800'});
   const names=Object.keys(cfg.inks).slice(0,4);
   // flat (digital) colours each plate shows at k=0; defaults to the ink itself
@@ -138,7 +142,7 @@ window.Riso=function(canvas,opts={}){
   K.marks=n=>{for(const[x,y]of[[22,22],[478,22],[22,478],[478,478]]){K.stroke([[x-9,y],[x+9,y]],.9,n);K.stroke([[x,y-9],[x,y+9]],.9,n);
     const g=pl(n).g;g.strokeStyle=col(1);g.lineWidth=.9;g.beginPath();g.arc(x,y,5,0,7);g.stroke()}};
   // print: run the sheet through the drums
-  K.print=(t,o={})=>{const k=o.k??1,fps=o.jitterFps??cfg.jitterFps,fr=Math.floor(t*fps),wipe=o.wipe||{},slide=o.slide||{},reg=cfg.registration;
+  K.print=(t,o={})=>{const k=o.k??1,fps=NOBOIL?0:o.jitterFps??cfg.jitterFps,fr=Math.floor(t*fps),wipe=o.wipe||{},slide=o.slide||{},reg=cfg.registration;
     gl.viewport(0,0,canvas.width,canvas.height);
     const Wv=[1,1,1,1],ROT=[0,0,0,0],ANG=[0,0,0,0],ON=[0,0,0,0];
     for(let i=0;i<4;i++){const p=P[i];if(!p)continue;ON[i]=1;
@@ -151,7 +155,7 @@ window.Riso=function(canvas,opts={}){
       ROT[i]=p.rot*rg+(hash(fr*7+i)-.5)*.0015*Math.min(1,rg);
       const c=hex(cfg.inks[p.n]),f=hex(cfg.flat[p.n]||cfg.inks[p.n]);gl.uniform3fv(un('C'+i),c);gl.uniform3fv(un('F'+i),f)}
     for(let i=P.length;i<4;i++){gl.uniform2f(un('O'+i),0,0);gl.uniform3fv(un('C'+i),[1,1,1]);gl.uniform3fv(un('F'+i),[1,1,1])}
-    gl.uniform4fv(un('W'),Wv);gl.uniform4fv(un('ROT'),ROT);gl.uniform4fv(un('ANG'),ANG);gl.uniform4fv(un('ON'),ON);
+    gl.uniform4fv(un('W'),Wv);gl.uniform4fv(un('ROT'),ROT);gl.uniform4fv(un('ANG'),ANG);gl.uniform4fv(un('ON'),ON);gl.uniform4fv(un('DN'),[0,1,2,3].map(i=>P[i]?cl((o.dense||{})[P[i].n]??cfg.dense[P[i].n]??0):0));
     gl.uniform1f(un('k'),k);gl.uniform1f(un('s'),fr%3*0.37);gl.uniform1f(un('px'),U/canvas.width);gl.uniform1f(un('grainAmt'),cfg.grain);gl.uniform1f(un('ghost'),o.ghost??cfg.ghost);gl.uniform1f(un('blotch'),o.blotch??cfg.blotch);gl.uniform1f(un('cell'),o.cell??cfg.cell);
     gl.uniform3fv(un('P'),hex(cfg.paper).map(x=>mix(1,x,k)));
     gl.drawArrays(gl.TRIANGLES,0,3)};

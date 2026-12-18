@@ -33,6 +33,10 @@ coarse on purpose — riso screens are visible).
   edge and starved (lighter) ink near it; `slide[plate]` brings it in off-register and lets it settle.
 - Held frames are "different sheets": registration, coverage and grain re-roll at 8–12 fps (`jitterFps`) — the stop-
   motion boil of riso animation. Keep it; don't animate smoothly at 60 fps.
+- Sound: the page URL flag `?noboil` freezes the per-sheet re-roll so `scripts/foley_score.py "piece.html?noboil"` reads
+  only real printing. Even then the pixel scorer reads a riso piece's sway/drift as strokes and the riso voice starts a
+  motor per event; for a clean result score the machine from the page's own print windows (one motor run, one sheet
+  per plate: fwip, drum clack, ink hiss as long as the plate's feed, eject slap). (A `foley.py` riso voice that does this from a page-exported score is the proper fix.)
 - Tone changes by dots growing/shrinking (animate a plate's density), never by colour fades.
 - Demo loop: flat logo → riso black on cream → yellow sun, fluoro pink, blue print in one by one while the black's top
   dissolves into grain → hold (pink face; blue overprinting purple on the right face) → black grains back in over the
@@ -81,6 +85,31 @@ ink lands off its knockout: paper sliver one side, overprint the other; seeded d
 - `drift({x0,x1,y,h,band,knock})` paper snow bank with a tight stepped dot band where the plate opens into it
 - `cord(a,b,{sag,w})` twisted (paper ticks) · `ribbon(pts,{w})` · `bow(x,y,s)` · `cap(x,y,s)` → `{hang}` bauble cap+hook
 - `heart(x,y,s)` · `leaf(x,y,s,ang)` paper veins · `clover(x,y,s,{leaves:3|4})`; low-level `put/knock` for your own shapes.
+**Lunar New Year** (sheet: `props.html?lny`, still `props-lny.png` at t=3.4, inks yellow, fluoro pink, bright red, black; legibility 0.655, texture 0.099 at 640):
+- `lantern(x,y,s,{ink,shade,trim,ang,tassel,tasselLen,tasselInk})` → `{path,hang,foot}` round palace lantern: red body,
+  paper ribs (meridians, 3–8 by the mark rule), screened shade crescent clipped to the body, `trim` caps with paper
+  grooves and a hanging loop, a tassel at the foot; `ang` swings it about its centre (tassel swings 1.6× as far).
+  Hang it with `cord(a, lantern.hang, {sag:0})`.
+- `tassel(x,y,len,{ink,bead,shade,ang})` bead, bound head, flared skirt; threads and binding are paper gaps.
+- `plum(pts,{ink,flower,flowerShade,stamen,w,flowers:[[u,r]..],buds,twigs})` angular tapered branch + twigs, 5-petal
+  flowers with a paper eye and a stamen dot.
+- `firecrackers(x,y,n,{ink,shade,trim,len,ang})` a cord with n pairs of crackers (gold end band, paper wrapper seam).
+- `coin(x,y,r,{ink,shade,hole})` round with a square hole (paper), raised rims and four blocky character marks as
+  paper; `hole:[plates]` also knocks the hole out of a ground.
+- `fu(x,y,s,{ink,glyph,upside,glyphSize})` → `{path,glyph}` doufang: a red square on its point (s point to point),
+  inset paper border, 福 in the `glyph` ink; `upside:true` hangs 福 upside down, the custom (倒 "upside down" ≈ 到
+  "arrived"). `fuPath(x,y,size,rot)` gives the bare 福 outline (Noto Serif CJK Bold, SIL OFL) for your own panels,
+  e.g. a mark's own square. In riso, print 福 in black over the red: it multiplies near-black, as on real doufang.
 **How they draw on:** `progress` feeds the piece through the drum top→bottom of its own box (ragged leading edge, ink
 starved into dots near the front) while its ink slides into register; snow flakes grow as the stencil opens; the drift's
 bank rises and its dots open. `props.html` (sweep, `__setT`, `?still`), `props.png` (t=3.4, 1080).
+
+## Added in the Raycast LNY fix round
+- `opts.dense:{plate:0..1}` (or `print(t,{dense})`): a brand solid printed double-hit, so the starved patches, streaks and
+  blotch islands don't lift it toward a paler, pinker colour (brand_check reads that as lost mark). Pinholes and edge
+  wander stay. Use `dense:{<mark plate>:1}` for a brand mark, and on a dark brand ground while it is a full-bleed solid
+  (else it prints as a streaky grey wash).
+- `riso-glyphs.js` (load after `riso.js`): `Riso.glyph(ch, x, y, size, rot)` → Path2D for 福 春 回 大 地 满 人 间 吉 祥 如 意 新
+  年 快 乐 万 象 更 喜 (Noto Serif CJK SC Bold, OFL; 100-unit box centred on 0). Generator:
+  `python3 kits/risograph/make-glyphs.py kits/risograph/riso-glyphs.js` (fontTools; edit its `chars`). Spring couplets (春联) as red
+  strips with the characters reserved in the red and printed gold are a strong LNY cue *beside* a mark.

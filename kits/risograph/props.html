@@ -1,15 +1,36 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Risograph kit · occasion pieces</title>
 <style>html,body{margin:0;height:100%;background:#e9e4d8;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style></head>
-<body><canvas id="c" role="img" aria-label="Risograph occasion pieces printed in yellow, red, green and blue: fir bough, fir tree, holly and berries, three stars, snow and a drift, cord, bauble cap, ribbon, bow, heart, leaf and clover"></canvas>
+<body><canvas id="c" role="img" aria-label="Risograph occasion pieces (with ?lny: Lunar New Year lantern, firecrackers, 福 doufang, tassels, plum blossom and coins) printed in yellow, red, green and blue: fir bough, fir tree, holly and berries, three stars, snow and a drift, cord, bauble cap, ribbon, bow, heart, leaf and clover"></canvas>
 <script src="riso.js"></script><script src="riso-props.js"></script>
 <script>
 // Every occasion piece on one riso sheet, 4 drums: yellow, bright red, green, blue (lightest first).
 // Each piece prints in (feeds through the drum, slides into register) one after another, holds, then unprints.
 const T=6,C=document.getElementById('c');
-const R=Riso(C,{paper:'#f3eee2',inks:{yellow:'#ffe800',red:'#f15060',green:'#00a95c',blue:'#0078bf'}});
+// ?lny: the Lunar New Year pieces on their own sheet (yellow, fluoro pink, bright red, black)
+const LNY=/[?&#]lny/.test(location.search+location.hash);
+const R=Riso(C,{paper:'#f3eee2',inks:LNY?{yellow:'#ffe800',pink:'#ff48b0',red:'#f15060',key:'#1d1d22'}:{yellow:'#ffe800',red:'#f15060',green:'#00a95c',blue:'#0078bf'}});
 const Pr=Riso.props(R);
+function drawLNY(t){const P=i=>ss((t-.3-i*.22)/.7)*(1-ss((t-4.7-i*.04)/.6));
+  R.begin();R.marks('key');
+  // lantern (round palace lantern, ribs, gold caps, tassel) with its cord, swaying
+  const sw=Math.sin(t*2*Math.PI/T)*.06;
+  const ln=Pr.lantern(108,190,132,{ink:'red',shade:'key',trim:'yellow',seed:31,ang:sw,progress:P(0)});
+  Pr.cord([108,24],ln.hang,{ink:'red',sag:0,w:4,seed:32,progress:P(0)});
+  // firecracker string
+  Pr.firecrackers(246,30,4,{ink:'red',shade:'key',trim:'yellow',len:40,seed:33,progress:P(1)});
+  // doufang: 福 on a red diamond, upright here; upside:true hangs it the customary way (倒 = 到)
+  Pr.fu(388,138,176,{ink:'red',glyph:'key',seed:34,progress:P(2)});
+  Pr.tassel(388,226,70,{ink:'red',bead:'yellow',shade:'key',seed:35,progress:P(3)});
+  // plum blossom branch
+  Pr.plum([[24,470],[90,420],[150,398],[226,350]],{ink:'key',flower:'pink',flowerShade:'red',stamen:'yellow',w:9,seed:36,progress:P(4)});
+  // coins with square holes, and a loose tassel
+  Pr.coin(330,400,46,{ink:'yellow',shade:'red',seed:37,progress:P(5)});
+  Pr.coin(420,438,36,{ink:'yellow',shade:'red',seed:38,progress:P(6)});
+  Pr.tassel(462,300,84,{ink:'red',bead:'yellow',shade:'key',seed:39,ang:-sw*1.5,progress:P(7)});
+  R.print(t,{k:1,cell:Pr.cell()});
+}
 const ss=x=>{x=x<0?0:x>1?1:x;return x*x*x*(x*(6*x-15)+10)};
-function draw(t){t=((t%T)+T)%T;
+function draw(t){t=((t%T)+T)%T;if(LNY)return drawLNY(t);
   const P=i=>ss((t-.3-i*.15)/.7)*(1-ss((t-4.7-i*.04)/.6));
   R.begin();R.marks('blue');
   // row 1 · fir bough, fir tree, holly + berries

@@ -4,9 +4,18 @@
 <script src="embroidery.js"></script><script src="embroidery-props.js"></script>
 <script>
 const C=document.getElementById('c');
-const E=Embroidery(C,{fabric:'#e6dfcf',ground:'#e6dfcf',thread:2.2,metal:'#c9a24a'});
+const E=Embroidery(C,/[?&#]lny/.test(location.href)&&!/dark/.test(location.href)?{fabric:'#e6dfcf',ground:'#e6dfcf',thread:2.2,metal:'#c9a24a'}:/dark/.test(location.href)?{fabric:'#2a2523',ground:'#2a2523',thread:2.2,metal:'#c9a24a'}:{fabric:'#e6dfcf',ground:'#e6dfcf',thread:2.2,metal:'#c9a24a'});
 const P=E.props;E.begin();
-const pieces=[ // group names, in the order the sweep sews them
+const LNY=/[?&#]lny/.test(location.href);
+const pieces=LNY?[ // Lunar New Year set (props.html?lny)
+ ['lantern',()=>P.lantern(105,120,58,{group:'lantern',cordLen:22,tasselLen:62})],
+ ['doufang',()=>P.doufang(300,120,150,{group:'doufang'})],
+ ['coin',()=>P.coin(445,95,38,{group:'coin'})],
+ ['tassel',()=>P.tassel(445,165,78,{group:'tassel'})],
+ ['crackers',()=>P.firecrackers(215,262,{group:'crackers',n:6,len:200})],
+ ['plum',()=>P.plum([[300,470],[340,410],[330,360],[390,320],[440,290]],{group:'plum',size:40})],
+ ['fu',()=>P.fu(80,400,92,{group:'fu',c:'#b3242c'})],
+]:[ // group names, in the order the sweep sews them
  ['fir',()=>P.fir(u=>[28+u*300,92-Math.sin(u*Math.PI)*14+u*10],{group:'fir',snow:true})],
  ['tree',()=>P.firTree(410,178,140,{group:'tree'})],
  ['holly',()=>P.holly(78,262,{group:'holly',size:48})],
@@ -26,6 +35,7 @@ const pieces=[ // group names, in the order the sweep sews them
  ['drift',()=>P.drift(u=>[330+u*160,468-Math.sin(u*Math.PI*2.3)*5-u*4],492,{group:'drift'})],
 ];
 pieces.forEach(([g,f])=>f());
+if(LNY)document.querySelector('canvas').setAttribute('aria-label','Embroidered Lunar New Year pieces: palace lantern, 福 doufang, coin, tassel, firecracker string, plum blossom, 福.');
 const T=9,cl=x=>x<0?0:x>1?1:x;
 function draw(t){t=((t%T)+T)%T;const groups={};pieces.forEach(([g],i)=>groups[g]=cl((t-.2-i*.3)/1.1)*(1-cl((t-8.3)/.5)));
   E.sew(t,{groups,needle:true,needleLen:44});}

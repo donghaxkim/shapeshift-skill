@@ -11,7 +11,8 @@
 const base=window.Embroidery;if(!base)throw new Error('load embroidery.js first');
 const PAL={fir:'#2b5e3e',fir2:'#3f7a4f',firdk:'#1d4530',tip:'#79a35e',silver:'#8fae94',bark:'#5a4330',
   holly:'#1f4d33',holly2:'#2f6a45',vein:'#9cbf7a',red:'#b3242c',redhi:'#e0645c',redsh:'#6e1218',gold:'#c9a24a',
-  star:'#e0b752',couch:'#7d5f2a',snow:'#f6f3ec',snow2:'#e3e6ea',pink:'#c8354a',clover:'#3b8a45',clover2:'#5aa556',ribbon:'#b3242c'};
+  star:'#e0b752',couch:'#7d5f2a',snow:'#f6f3ec',snow2:'#e3e6ea',pink:'#c8354a',clover:'#3b8a45',clover2:'#5aa556',ribbon:'#b3242c',
+  red2:'#8f1520',lantern:'#c41e2e',plum:'#e7a3b6',plum2:'#f6d3dc',plumdk:'#b5486a',branch:'#6a4a36',stamen:'#e2b84e',paper:'#d8452f',fu:'#d9ad4f'};
 const H=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const cl=x=>x<0?0:x>1?1:x,mix=(a,b,f)=>a+(b-a)*f;
 // a path: polyline [[x,y],..] or function u→[x,y]; returns arc-length sampler
@@ -147,7 +148,7 @@ window.Embroidery=function(canvas,opts){const E=base(canvas,opts),C=E.cfg;
   P.cord=wrap('cord',(path,o={})=>{const tr=track(path),cc=o.c??c(o,'gold'),ct=o.couch??c(o,'couch'),seed=o.seed??111,lay=o.lay??26,w=C.thread*(o.w??1.3);
     for(const[pi,off]of(o.ply??[-.7,.7]).entries()){let s=pi*lay*.5,i=0;if(s>0){const p=tr.at(0),q=tr.at(s);St.stitch(p.x-p.ty*off,p.y+p.tx*off,q.x-q.ty*off,q.y+q.tx*off,{c:cc,w,lift:.3})}while(s<tr.tot){let l=Math.min(lay*(.8+H(seed+i++)*.4),tr.tot-s);const p=tr.at(s);for(;l>2.5;l*=.8){const q=tr.at(s+l);let ok=true;for(let f=.25;f<1;f+=.25){const m=tr.at(s+l*f),dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1;if(Math.abs((m.x-p.x)*dy-(m.y-p.y)*dx)/d>.45){ok=false;break}}if(ok)break}const q=tr.at(s+l);
         St.stitch(p.x-p.ty*off,p.y+p.tx*off,q.x-q.ty*off,q.y+q.tx*off,{c:cc,w,lift:.3});s+=l}}
-    const gap=o.gap??8;let j=0;for(let s=gap*.5;s<tr.tot;s+=gap){const p=tr.at(s),hw=w*.75,sk=.6;
+    const gap=o.gap??8;let j=0;for(let s=gap*.5+(o.gap0??0);s<tr.tot;s+=gap){const p=tr.at(s),hw=w*.75,sk=.6;
       St.stitch(p.x-p.ty*hw-p.tx*sk,p.y+p.tx*hw-p.ty*sk,p.x+p.ty*hw+p.tx*sk,p.y-p.tx*hw+p.ty*sk,{c:ct,w:C.thread*.5,lift:.5});j++}});
   // hanger(top, bottom, {loopR, sag})  a hanging cord: couched from the object up, looped over the bough, knotted at both ends
   P.hanger=wrap('hanger',(top,bot,o={})=>{const R=o.loopR??9,seed=o.seed??121,[tx,ty]=top,[bx,by]=bot;
@@ -205,5 +206,113 @@ window.Embroidery=function(canvas,opts){const E=base(canvas,opts),C=E.cfg;
       const Lh=Array.from({length:30},(_,j)=>T(hp(Math.PI*j/29))),Rh=Array.from({length:30},(_,j)=>{const q=hp(Math.PI*j/29);return T([-q[0],q[1]])});
       E.pad([...Lh,...Rh.slice().reverse()],.5);
       St.satinFill(Lh,{angle:a+.8,c:c(o,'clover'),pad:false,seed:seed+i*2});St.satinFill(Rh,{angle:a-.8,c:c(o,'clover2'),pad:false,seed:seed+i*2+1})}});
+
+  // ---------- Lunar New Year: satin in silk red with gold (zari) thread, the way Suzhou / Xiang silk embroidery does it
+  // satin column along a centreline polyline (each segment its own column; mitres overlap at the folds)
+  const column=(pts,hw,o,seed)=>{for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,nx=-dy/d*hw,ny=dx/d*hw,ex=dx/d*hw*.5,ey=dy/d*hw*.5;
+      const A=[[a[0]-ex+nx,a[1]-ey+ny],[b[0]+ex+nx,b[1]+ey+ny]],B=[[a[0]-ex-nx,a[1]-ey-ny],[b[0]+ex-nx,b[1]+ey-ny]];
+      St.satin(A,B,{c:o.c,length:d+hw,seed:seed+i*7,slant:o.slant??.6,exact:true})}};
+  // tassel(x, y, len, {c, capC, sway, spread, n})  hanging silk tassel: a padded gold binding (vertical satin + stem bands),
+  // a French-knot head, then long straight threads fanning down; sway (units) bends the strands (pass a function of
+  // the stitch's depth f 0..1 for a moving tassel). Sewn head first, then strands left to right.
+  P.tassel=wrap('tassel',(x,y,len,o={})=>{const seed=o.seed??201,cc=c(o,o.c?'c':'red'),gc=o.capC??c(o,'gold'),n=o.n??Math.max(7,Math.round(len/(.55*P.mark()))),
+      sw=typeof o.sway==='function'?o.sway:(f=>(o.sway??0)*f*f),bw=Math.max(len*.2,P.mark()*1.6),bh=len*.16,sp=o.spread??.55;
+    St.knot(x,y+bh*.15,Math.max(bh*.4,P.mark()*.6),{c:gc,seed});
+    const by=y+bh*.5,bot=by+bh;St.satinFill([[x-bw*.32,by],[x+bw*.32,by],[x+bw*.38,bot],[x-bw*.38,bot]],{angle:Math.PI/2,c:gc,pad:.5,seed:seed+1});
+    St.stem([[x-bw*.4,bot-1],[x+bw*.4,bot-1]],{c:c(o,'couch'),len:3,w:C.thread*.8,seed:seed+2});
+    const top=bot,L=len-(top-y);
+    for(let i=0;i<n;i++){const u=n>1?i/(n-1)-.5:0,id=seed*53+i,x0=x+u*bw*.7,l=L*(.9+H(id)*.12),seg=3;let px=x0,py=top;
+      for(let k=1;k<=seg;k++){const f=k/seg,qx=x0+u*bw*sp*2*f+sw(f)*(.85+H(id*3)*.3),qy=top+l*f;St.stitch(px,py,qx,qy,{c:H(id*7)<.2?c(o,'red2'):cc,w:C.thread*(.85+H(id*5)*.25)});px=qx;py=qy}}});
+  // lantern(x, y, r, {ribs, c, ribC, tassel, cord})  round palace lantern centred at x,y: padded satin gores between ribs
+  // (alternate gores stitched at opposite slants so they catch the light differently), gold stem-stitch ribs, satin caps
+  // top and bottom, a hanging cord above and a tassel below. Sewn cord, cap, gores left to right, ribs, bottom cap, tassel.
+  P.lantern=wrap('lantern',(x,y,R,o={})=>{const seed=o.seed??211,nr=o.ribs??6,rx=R,ry=R*(o.squash??.82),cw=R*.62,ch=Math.max(R*.16,P.mark()*1.3),gc=o.ribC??c(o,'gold');
+    const top=y-ry,bot=y+ry;
+    if(o.cord!==false)P.cord([[x,top-ch-(o.cordLen??R*.5)],[x,top-ch]],Object.assign({},o,{group:undefined,seed:seed+1}));
+    St.satinFill([[x-cw/2,top-ch],[x+cw/2,top-ch],[x+cw/2*1.15,top+ch*.35],[x-cw/2*1.15,top+ch*.35]],{angle:Math.PI/2,c:gc,pad:.5,seed:seed+2});
+    // gores: the body ellipse split by meridians x = x + rx*sin(phi)*sqrt(1-(dy/ry)^2)
+    const mer=(ph,m=22)=>Array.from({length:m+1},(_,j)=>{const v=-1+2*j/m,yy=y+v*ry*.97;return[x+rx*Math.sin(ph)*Math.sqrt(Math.max(0,1-v*v)),yy]});
+    const phis=Array.from({length:nr+1},(_,i)=>-Math.PI/2+i/nr*Math.PI);
+    const ring=Array.from({length:48},(_,i)=>[x+Math.cos(i/48*6.2832)*rx,y+Math.sin(i/48*6.2832)*ry]);E.pad(ring,.9);
+    for(let i=0;i<nr;i++){const A=mer(phis[i]),B=mer(phis[i+1]),poly=[...A,...B.slice().reverse()],mid=(phis[i]+phis[i+1])/2;
+      St.satinFill(poly,{angle:(i%2?.32:-.32)+mid*.2,c:i%2?c(o,'red2'):(o.c??c(o,'lantern')),pad:false,spacing:.9,seed:seed+10+i})}
+    for(let i=1;i<nr;i++)St.stem(mer(phis[i]),{c:gc,len:3.6,w:C.thread*.9,seed:seed+30+i});
+    St.stem(ring.concat([ring[0]]).filter(p=>p[1]>y-ry*.95||true),{c:gc,len:4,w:C.thread*.8,seed:seed+40});
+    St.satinFill([[x-cw/2*1.15,bot-ch*.35],[x+cw/2*1.15,bot-ch*.35],[x+cw/2,bot+ch],[x-cw/2,bot+ch]],{angle:Math.PI/2,c:gc,pad:.5,seed:seed+3});
+    if(o.tassel!==false)P.tassel(x,bot+ch,o.tasselLen??R*1.1,Object.assign({},o,{group:undefined,seed:seed+50,c:o.tasselC,sway:o.sway}))});
+  // plum(path, {flowers:[u..], buds, size})  winter plum (meihua): an angular branch in two stem-stitch lines with bark
+  // knots, five-petal flowers in padded satin (each petal stitched toward the centre, two pinks), gold knot stamens, buds.
+  // Sewn branch base to tip, then flowers along it.
+  P.plumFlower=wrap('plum',(x,y,S,o={})=>{const seed=o.seed??231,rot=o.rotate??H(seed)*1.2,pr=S*.3;
+    for(let i=0;i<5;i++){const a=rot+i/5*6.2832,px=x+Math.cos(a)*S*.3,py=y+Math.sin(a)*S*.3;
+      const pet=Array.from({length:22},(_,j)=>[px+Math.cos(j/22*6.2832)*pr,py+Math.sin(j/22*6.2832)*pr]);
+      St.satinFill(pet,{angle:a+Math.PI/2,c:i%2?c(o,'plum2'):(o.c??c(o,'plum')),pad:.6,spacing:.9,seed:seed+i})}
+    St.knot(x,y,Math.max(S*.12,P.mark()*.55),{c:c(o,'plumdk'),seed:seed+7});
+    const ns=o.stamens??6;for(let i=0;i<ns;i++){const a=rot+.3+i/ns*6.2832,l=S*.3;St.stitch(x+Math.cos(a)*S*.08,y+Math.sin(a)*S*.08,x+Math.cos(a)*l,y+Math.sin(a)*l,{c:c(o,'stamen'),w:C.thread*.55});
+      St.knot(x+Math.cos(a)*l,y+Math.sin(a)*l,P.mark()*.32,{c:c(o,'stamen'),seed:seed+20+i})}});
+  P.plum=wrap('plum',(path,o={})=>{const tr=track(path),seed=o.seed??241,S=o.size??Math.max(34,tr.tot*.22),bc=c(o,'branch');
+    for(const off of[-.7,0,.7])St.stem(tr.pts.map((p,i)=>{const q=tr.u(i/(tr.pts.length-1)),taper=1-.7*(i/(tr.pts.length-1));return[p[0]-q.ty*off*P.mark()*.55*taper,p[1]+q.tx*off*P.mark()*.55*taper]}),{c:bc,len:4.5,w:C.thread*1.1,seed:seed+Math.round(off*10)});
+    for(const u of o.knots??[.3,.62]){const q=tr.u(u);St.knot(q.x,q.y,P.mark()*.5,{c:bc,seed:seed+u*100})}
+    (o.flowers??[.38,.72,1]).forEach((u,i)=>{const q=tr.u(u),side=i%2?1:-1,off=u>=1?0:S*.32;P.plumFlower(q.x-q.ty*off*side,q.y+q.tx*off*side,S*(u>=1?.85:1),Object.assign({},o,{group:undefined,seed:seed+10+i*13}))});
+    (o.buds??[.55,.9]).forEach((u,i)=>{const q=tr.u(u),side=i%2?-1:1;St.knot(q.x-q.ty*S*.22*side,q.y+q.tx*S*.22*side,S*.13,{c:c(o,'plumdk'),seed:seed+60+i})})});
+  // firecrackers(x, y, {n, len, size, aspect, droop, spark, look})  a string of firecrackers (bianpao): couched gold cord hanging from x,y
+  // with n pairs of red paper tubes stacked almost level (droop .16 rad) into a dense red braid, the way a real string
+  // looks and the only way it reads at 96 px (tubes angled well down read as a fir branch). Each tube is a satin column (aspect 2.6:1), ONE gold label band a little past its middle, a dark twisted-paper
+  // end knot and a stem-stitch fuse leaving the outer end; the string's end is lit: a downward spray of
+  // yellow/orange/red straight stitches with knot sparks (a half-burst, never a round gold star: that reads Christmas) (spark:false to leave it out). look:'spool' = the old look (short tubes, gold bands at both ends).
+  P.firecrackers=wrap('firecrackers',(x,y,o={})=>{const seed=o.seed??251,n=o.n??6,len=o.len??n*26,old=o.look==='spool',
+      S=o.size??Math.max(30,len/n*1.25),w=S*(old?.36:1/(o.aspect??2.6));
+    P.cord([[x,y],[x+(o.curve??3),y+len*.5],[x,y+len]],Object.assign({},o,{group:undefined,seed:seed+1}));
+    for(let i=0;i<n;i++){const f=(i+.6)/n,cy=y+len*f;for(const side of[-1,1]){const id=seed*31+i*2+(side>0),
+        dn=old?.35:(o.droop??.16),ang=side<0?Math.PI-(dn+H(id)*.15):(dn+H(id)*.15),ux=Math.cos(ang),uy=Math.sin(ang);
+        const p0=[x+ux*P.mark()*.6,cy+uy*P.mark()*.6],p1=[p0[0]+ux*S,p0[1]+uy*S],nx=-uy*w/2,ny=ux*w/2;
+        St.satin([[p0[0]+nx,p0[1]+ny],[p1[0]+nx,p1[1]+ny]],[[p0[0]-nx,p0[1]-ny],[p1[0]-nx,p1[1]-ny]],{c:H(id*3)<.25?c(o,'red2'):c(o,'paper'),length:S,seed:id,exact:true});
+        for(const e of(old?[.08,.92]:[.6+H(id*5)*.06])){const q=[mix(p0[0],p1[0],e),mix(p0[1],p1[1],e)],bw=old?1:1.4;
+          St.stitch(q[0]+nx*1.08,q[1]+ny*1.08,q[0]-nx*1.08,q[1]-ny*1.08,{c:c(o,'gold'),w:C.thread*.9*bw,lift:.3});
+          if(!old)St.stitch(q[0]+ux*2.2+nx*1.08,q[1]+uy*2.2+ny*1.08,q[0]+ux*2.2-nx*1.08,q[1]+uy*2.2-ny*1.08,{c:c(o,'gold'),w:C.thread*.9*bw,lift:.3})}
+        if(!old)St.knot(p1[0]+ux*1.2,p1[1]+uy*1.2,w*.32,{c:c(o,'redsh'),seed:id+9});
+        const fz=[p1[0]+ux*S*(old?.22:.2),p1[1]+uy*S*(old?.22:.2)+S*(old?.08:.1)];
+        St.stem([p1,fz],{c:c(o,old?'couch':'branch'),len:3,w:C.thread*.6,seed:id+5})}}
+    if(!old&&o.spark!==false){const e=[x,y+len+S*.12],sc=o.sparkR??S*.5;St.knot(e[0],y+len+2,P.mark()*.45,{c:c(o,'redsh'),seed:seed+70});
+      for(let j=0;j<9;j++){const a=Math.PI/2+(j/8-.5)*Math.PI*1.1+(H(seed+j)-.5)*.25,l=sc*(.4+H(seed*3+j)*.6),r0=sc*.12;
+        St.stitch(e[0]+Math.cos(a)*r0,e[1]+Math.sin(a)*r0,e[0]+Math.cos(a)*l,e[1]+Math.sin(a)*l,{c:j%3===0?c(o,'stamen'):j%3===1?c(o,'paper'):c(o,'lantern'),w:C.thread*.8,lift:.2});
+        if(j%3===0)St.knot(e[0]+Math.cos(a)*(l+3),e[1]+Math.sin(a)*(l+3),P.mark()*.3,{c:c(o,'paper'),seed:seed+80+j})}}});
+  // couchedBorder(pts, width, {rows, c, couchC, gap})  Chinese/zardozi metal-thread couching inside a convex polygon: `rows`
+  // pairs of gold thread laid side by side round the border (each pair = one P.cord with two plies), tied down by small
+  // stitches in a contrasting silk (red by default) staggered row to row in a brick pattern. The outer edge stays exact.
+  // Reads as raised metallic thread, not a flat satin band: rows of light ridges with coloured ticks between.
+  P.couchedBorder=wrap('couchedBorder',(pts,width,o={})=>{const n=pts.length,rows=o.rows??Math.max(2,Math.round(width/(TW()*2.1))),rw=width/rows,
+      cx=pts.reduce((s,p)=>s+p[0],0)/n,cy=pts.reduce((s,p)=>s+p[1],0)/n;
+    const inset=d=>{const L=pts.map((a,i)=>{const b=pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);let nx=-dy/l,ny=dx/l;
+        if(nx*((a[0]+b[0])/2-cx)+ny*((a[1]+b[1])/2-cy)>0){nx=-nx;ny=-ny}return[[a[0]+nx*d,a[1]+ny*d],[b[0]+nx*d,b[1]+ny*d]]});
+      return L.map((l,i)=>{const[a,b]=L[(i+n-1)%n],[c2,d2]=l,x1=b[0]-a[0],y1=b[1]-a[1],x2=d2[0]-c2[0],y2=d2[1]-c2[1],den=x1*y2-y1*x2,u=((c2[0]-a[0])*y2-(c2[1]-a[1])*x2)/den;return[a[0]+x1*u,a[1]+y1*u]})};
+    E.pad(pts,.3);
+    for(let r=0;r<rows;r++){const ring=inset(rw*(r+.5)),g=o.gap??Math.max(7,rw*1.6);
+      P.cord([...ring,ring[0]],Object.assign({},o,{group:undefined,seed:(o.seed??301)+r*7,c:o.c??c(o,'gold'),couch:o.couchC??c(o,'red2'),
+        ply:[-rw*.24/C.thread,rw*.24/C.thread].map(v=>v*C.thread),w:rw*.5/C.thread,gap:g,gap0:r%2?g*.5:0,lay:o.lay??18}))}});
+  // coin(x, y, r, {c})  a round cash coin with a square hole: gold satin stitched radially between the rim and the hole
+  // (so the light turns round it), a stem-stitch rim and a stem-stitch square round the hole, which stays open cloth.
+  P.coin=wrap('coin',(x,y,R,o={})=>{const seed=o.seed??261,cc=o.c??c(o,'gold'),h=R*(o.hole??.3),n=96;
+    const sq=u=>{const a=u*6.2832,cx=Math.cos(a),cy=Math.sin(a),m=Math.max(Math.abs(cx),Math.abs(cy));return[x+cx/m*h,y+cy/m*h]};
+    const ci=u=>{const a=u*6.2832;return[x+Math.cos(a)*R,y+Math.sin(a)*R]};
+    E.pad([...Array.from({length:48},(_,i)=>ci(i/48))],.55);
+    St.satin(u=>sq(u),u=>ci(u),{c:cc,length:R*6.2832,seed,spacing:.95});
+    St.stem(Array.from({length:n+1},(_,i)=>ci(i/n)),{c:c(o,'couch'),len:4,w:C.thread*.75,seed:seed+1});
+    St.stem([sq(.125),sq(.375),sq(.625),sq(.875),sq(.125)],{c:c(o,'couch'),len:3.5,w:C.thread*.7,seed:seed+2})});
+  // fu(x, y, size, {c})  the character 福 sewn as satin along its strokes (礻 + 畐), upright, centred at x,y
+  const FU=[[[.17,.05],[.24,.15]],[[.04,.27],[.31,.27],[.05,.58]],[[.2,.43],[.2,.97]],[[.24,.53],[.34,.64]],
+    [[.47,.08],[.93,.08]],[[.52,.18],[.52,.37]],[[.52,.18],[.88,.18],[.88,.37]],[[.52,.36],[.88,.36]],
+    [[.46,.47],[.46,.97]],[[.46,.47],[.94,.47],[.94,.97]],[[.7,.47],[.7,.96]],[[.46,.71],[.94,.71]],[[.46,.95],[.94,.95]]];
+  P.fu=wrap('fu',(x,y,S,o={})=>{const seed=o.seed??271,hw=Math.max(S*.04,P.mark()*.5),rt=o.rotate??0,cr=Math.cos(rt),sr=Math.sin(rt);
+    const T=([u,v])=>{const a=(u-.5)*S,b=(v-.52)*S;return[x+a*cr-b*sr,y+a*sr+b*cr]};
+    FU.forEach((st,i)=>column(st.map(T),hw,{c:o.c??c(o,'fu'),slant:.5},seed+i*17))});
+  // doufang(x, y, size, {corners, holes, c, borderC, border, fu, angle})  a diamond-set square (斗方): red tatami ground,
+  // a padded gold satin border mitred at the four corners (border:false to leave it out), and 福 in gold satin in the middle. corners: four [x,y] to use
+  // instead of the square (e.g. a mark's own four extremes); holes: rings left open in the fill (a logo sewn on its own).
+  P.doufang=wrap('doufang',(x,y,S,o={})=>{const seed=o.seed??281,h=S/2,
+      Q=o.corners??[[x,y-h],[x+h,y],[x,y+h],[x-h,y]],bw=o.border??Math.max(S*.05,P.mark()*1.2);
+    E.pad(Q,.25);St.fill([Q,...(o.holes??[])],{angle:o.angle??.55,len:o.len??10,spacing:1.25,c:o.c??c(o,'lantern'),seed});
+    if(o.border!==false)E.border(Q,bw,{c:o.borderC??c(o,'gold'),w:TW(),spacing:.95*K(),seed:seed+3,pad:.6});
+    if(o.fu!==false)P.fu(x,y,S*.42,Object.assign({},o,{group:undefined,seed:seed+9,c:o.fuC}))});
   E.props=P;return E};
 })();

@@ -85,7 +85,8 @@ Riso.props=function(R){
   function piece(body,o,box,extra={}){const m=misOf(o);
     knock(body,o.knock,o,box,o.choke??1);
     put(body,o.ink,o,box,o.d??1,o.screen,m[0],m[1]);
-    if(extra.shade&&o.shade)put(extra.shade,o.shade,o,box,o.shadeD??.55,o.shadeScreen||'line',m[0]+2.6,m[1]+2.2);
+    if(extra.shade&&o.shade){const G=g(o.shade);if(extra.clip){G.save();G.clip(shift(body,m[0]+2.6,m[1]+2.2),'nonzero')}
+      put(extra.shade,o.shade,o,box,o.shadeD??.55,o.shadeScreen||'line',m[0]+2.6,m[1]+2.2,extra.clip?'evenodd':'nonzero');if(extra.clip)G.restore()}
     if(extra.paper)for(const n of[o.ink,o.shade].filter(Boolean))knockIn(extra.paper,n,o,box,m)}
   function knockIn(P,n,o,box,m){const p=o.progress??1;if(p<=0)return;const G=g(n),[sx,sy]=p<1?slideOf(p,o.seed||1):[0,0];
     G.save();if(p<1)G.clip(front(box,p,o.seed||1).clip);G.fillStyle='#000';G.fill(shift(P,m[0]+sx,m[1]+sy),'nonzero');G.restore()}
@@ -238,6 +239,112 @@ Riso.props=function(R){
     body.addPath(bandB(quad([x,y],[x+s*.15,y+s*.45],[x+s*.05,y+s*.72],12),u=>2.6*(1-u*.3)));
     piece(body,o,[x-s*.6,y-s*.6,x+s*.6,y+s*.8],{shade:sh,paper:v});return body}
 
-  const Pr={fir,tree,holly,berries,star,starPath:(x,y,r,o={})=>starPath(x,y,r,o),snow,drift,cord,ribbon,bow,cap,heart,leaf,clover,put,knock,mark:MK,cell:cellOf};
+
+  // ---------- Lunar New Year ----------
+  // 福 (fu, "good fortune"): outline from Noto Serif CJK Bold (SIL OFL), in a 100-unit box centred on 0, y down.
+  const FU_D='M-9.9 -40.7 -9 -37.8H46C47.5 -37.8 48.5 -38.4 48.8 -39.5C44.7 -43.2 37.9 -48.5 37.9 -48.5L32 -40.7ZM-4.7 -28.6V-4.1H-2.6C3 -4.1 6.4 -5.8 6.4 -6.7V-8.8H29.7V-5.1H31.8C37.6 -5.1 41.3 -7 41.3 -7.4V-24.9C43.5 -25.4 44.4 -26 45.1 -26.8L34.7 -34.6L29.3 -28.6H7.5L-4.7 -33.3ZM6.4 -11.7V-25.7H29.7V-11.7ZM1.6 21.5H12.5V37.8H1.6ZM1.6 18.6V3.6H12.5V18.6ZM34.2 21.5V37.8H23.2V21.5ZM34.2 18.6H23.2V3.6H34.2ZM-47.2 -27.8 -46.3 -24.8H-24.3C-28.9 -12.2 -39.1 3.6 -50 14L-49.1 15C-44.2 12.2 -39.3 8.6 -34.7 4.7V48.6H-32.6C-26.9 48.6 -23.2 45.8 -23.2 45.1V-4C-20.9 -0.3 -18.7 4.3 -18.1 8.2C-14 11.3 -10.1 9.1 -9.6 5.4V48.2H-7.6C-1.9 48.2 1.6 46.2 1.6 45.4V40.9H34.2V47.5H36.2C42.1 47.5 45.8 45.3 45.8 44.7V4.5C48.2 4.2 49.3 3.4 50 2.5L39.4 -5.6L33.8 0.7H2.7L-9.6 -4.1V3.5C-10.1 -0.1 -13.7 -4.5 -22.6 -7.4C-18.3 -12.3 -14.7 -17.5 -12 -22.2C-9.6 -22.6 -8.3 -22.8 -7.4 -23.7L-17.3 -34L-23.2 -28.4V-44.5C-20.5 -44.9 -19.6 -45.9 -19.4 -47.4L-34.3 -48.6V-27.8Z';
+  function fuPath(x,y,size,rot=0){const P=new Path2D();P.addPath(new Path2D(FU_D),new DOMMatrix().translate(x,y).rotate(rot*180/Math.PI).scale(size/100));return P}
+  const at=(x,y,a)=>new DOMMatrix().translate(x,y).rotate((a||0)*180/Math.PI);
+  const tr=(P,M)=>{const q=new Path2D();q.addPath(P,M);return q};
+  const rrect=(x0,y0,x1,y1,r)=>{const P=new Path2D();P.roundRect?P.roundRect(x0,y0,x1-x0,y1-y0,r):P.rect(x0,y0,x1-x0,y1-y0);return P};
+  // a rect around a centre line from a to b, width w (for rotated bars without a matrix)
+  const bar=(a,b,w)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*w/2,ny=dx/L*w/2;
+    return poly(new Path2D(),[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]])};
+  // tassel: bead, bound head, flared skirt; threads are paper gaps (>= .4 mark), a paper binding band.
+  // (x,y) = where it hangs from; len = total length; o.ang swings it about (x,y) (radians); o.bead plate for the knot
+  function tasselParts(len,o){const MKs=MK(len),W=Math.max(len*.3,3.2*MKs),r=Math.max(len*.055,.75*MKs),hy=2*r,hh=len*.15,yS=hy+hh;
+    const body=new Path2D(),bead=circ(0,r,r),paper=new Path2D(),sh=new Path2D();
+    body.addPath(rrect(-W*.3,hy-1,W*.3,yS+1,W*.12));
+    const sk=[[-W*.36,yS],[W*.36,yS]],nB=7;for(let i=0;i<=nB;i++){const u=i/nB;sk.push([W*.56-u*W*1.12,len+(i%2?-len*.025:0)])}
+    body.addPath(poly(new Path2D(),sk));
+    const n=Math.max(2,Math.min(7,Math.floor(W*1.05/(2*MKs))));
+    for(let i=1;i<n;i++){const u=i/n-.5;paper.addPath(bandB([[u*W*.62,yS+len*.09],[u*W*1.05,len+3]],v=>.45*MKs*(.6+.4*v)))}
+    paper.addPath(bandB([[-W*.4,yS+len*.035],[W*.4,yS+len*.035]],()=>.45*MKs));
+    sh.addPath(poly(new Path2D(),[[W*.05,yS],[W*.36,yS],[W*.56,len],[W*.12,len]]));
+    return{body,bead,paper,sh,W}}
+  function tassel(x,y,len,o={}){const M=at(x,y,o.ang),T=tasselParts(len,o),box=[x-T.W*.7,y-2,x+T.W*.7,y+len+4];
+    piece(tr(T.body,M),o,box,{shade:tr(T.sh,M),paper:tr(T.paper,M)});
+    put(tr(T.bead,M),o.bead||o.ink,o,box,1,null,...misOf(o));return tr(T.body,M)}
+  // round palace lantern: body ellipse (width s), paper ribs (meridians), trim caps top and bottom, a short
+  // hanging loop and a tassel. o.trim plate for caps (default o.shade), o.ang swing about the hang point,
+  // o.tassel:false to leave it off. Returns {path, hang:[x,y], foot:[x,y]}.
+  function lantern(x,y,s,o={}){const MKs=MK(s),rx=s/2,ry=s*.43,ch=Math.max(s*.1,1.3*MKs),cw=s*.44,a=o.ang||0;
+    const L0=new DOMMatrix().translate(x,y).rotate(a*180/Math.PI); // centre-of-body frame
+    const body=new Path2D();body.ellipse(0,0,rx,ry,0,0,Math.PI*2);
+    const ribs=new Path2D(),n=Math.max(3,Math.min(8,Math.round(s/(2.6*MKs))));
+    for(let i=1;i<n;i++){const f=Math.sin(-Math.PI/2+Math.PI*i/n),pts=[];for(let k=0;k<=20;k++){const v=-1+2*k/20;pts.push([rx*f*Math.sqrt(1-v*v*.97),v*ry*.97])}
+      ribs.addPath(bandB(pts,u=>.42*MKs*(.55+.45*Math.sin(Math.PI*u))))}
+    const sh=new Path2D();sh.ellipse(0,0,rx,ry,0,0,Math.PI*2);sh.ellipse(-rx*.3,-ry*.05,rx*.92,ry*1.02,0,0,Math.PI*2);
+    const caps=new Path2D();caps.addPath(rrect(-cw/2,-ry-ch+1,cw/2,-ry+ch*.55,1.5));caps.addPath(rrect(-cw/2,ry-ch*.55,cw/2,ry+ch-1,1.5));
+    const capGr=new Path2D();for(const yy of[-ry-ch*.2,ry+ch*.2])capGr.addPath(bandB([[-cw*.42,yy],[cw*.42,yy]],()=>.42*MKs));
+    const loop=new Path2D();loop.addPath(bandB([...Array(17)].map((_,i)=>{const q=Math.PI*(1.1+.8*i/16);return[Math.cos(q)*s*.07,-ry-ch-s*.06+Math.sin(q)*s*.07]}),()=>.5*MKs));
+    const box=[x-rx-6,y-ry-ch-s*.15,x+rx+6,y+ry+ch+4];
+    piece(tr(body,L0),o,box,{shade:tr(sh,L0),paper:tr(ribs,L0),clip:true});
+    const trim=o.trim||o.shade||o.ink,m=misOf(o);
+    put(tr(caps,L0),trim,o,box,1,null,-m[0]*.6,-m[1]*.6);put(tr(loop,L0),trim,o,box,1,null,-m[0]*.6,-m[1]*.6);
+    knockIn(tr(capGr,L0),trim,o,box,[-m[0]*.6,-m[1]*.6]);
+    const foot=L0.transformPoint(new DOMPoint(0,ry+ch-1));
+    if(o.tassel!==false)tassel(foot.x,foot.y,o.tasselLen??s*.8,Object.assign({},o,{ink:o.tasselInk||o.ink,bead:trim,seed:(o.seed||1)+7,ang:a*1.6}));
+    const hp=L0.transformPoint(new DOMPoint(0,-ry-ch-s*.13));
+    return{path:tr(body,L0),hang:[hp.x,hp.y],foot:[foot.x,foot.y]}}
+  // plum blossom: an angular branch (tapered, o.w) with side twigs, five-petal flowers (o.flower ink) with a paper
+  // eye and a stamen dot (o.stamen ink), buds. o.flowers [[u, r],..] along the branch (u 0..1), o.buds [[u,r],..]
+  function plum(pts,o={}){const r0=rng(o.seed||21),MKs=MK(80),w=Math.max(o.w??7,1.3*MKs);
+    const zig=[];const{out}=walk(pts,14);out.forEach((q,i)=>{const j=(i%2?1:-1)*(i&&i<out.length-1?3.5:0);zig.push([q.p[0]+q.n[0]*j,q.p[1]+q.n[1]*j])});
+    const br=new Path2D(),bs=new Path2D();br.addPath(bandB(zig,u=>w*(1-.62*u)));
+    const tw=[];for(const[u,sd,len]of(o.twigs||[[.32,1,.32],[.6,-1,.26]])){const q=out[Math.floor(u*(out.length-1))],T=walk(pts,50).T*len;
+      const a=.75*sd,dx=q.t[0]*Math.cos(a)+q.n[0]*Math.sin(a),dy=q.t[1]*Math.cos(a)+q.n[1]*Math.sin(a);
+      const tp=[q.p,[q.p[0]+dx*T*.55+q.n[0]*sd*2,q.p[1]+dy*T*.55+q.n[1]*sd*2],[q.p[0]+dx*T,q.p[1]+dy*T]];br.addPath(bandB(tp,v=>w*.55*(1-.6*v)));tw.push(tp[2])}
+    bs.addPath(bandB(zig.map(p=>[p[0]+w*.18,p[1]+w*.22]),u=>w*.45*(1-.6*u)));
+    const box=grow(boxOf(zig.concat(tw)),40);piece(br,o,box,{shade:bs});
+    const fl=new Path2D(),eye=new Path2D(),st=new Path2D(),fs=new Path2D();
+    const spots=(o.flowers||[[.22,15],[.5,13],[.78,12],[1,11]]).map(([u,r])=>{const q=out[Math.floor(cl(u)*(out.length-1))];return[q.p[0],q.p[1],r]});
+    tw.forEach((p,i)=>spots.push([p[0],p[1],11-i]));
+    spots.forEach(([cx,cy,r],k)=>{r=Math.max(r,1.6*MKs);const ph=r0()*6.28;
+      for(let i=0;i<5;i++){const a=ph+i/5*Math.PI*2;fl.addPath(circ(cx+Math.cos(a)*r*.52,cy+Math.sin(a)*r*.52,r*.46));if(i<2)fs.addPath(circ(cx+Math.cos(a)*r*.52,cy+Math.sin(a)*r*.52,r*.46))}
+      fl.addPath(circ(cx,cy,r*.4));eye.addPath(circ(cx,cy,Math.max(r*.26,.55*MKs)));st.addPath(circ(cx,cy,Math.max(r*.13,.4*MKs)))});
+    for(const[u,r]of(o.buds||[[.9,6],[.4,5]])){const q=out[Math.floor(u*(out.length-1))];fl.addPath(circ(q.p[0]+q.n[0]*w,q.p[1]+q.n[1]*w,Math.max(r,1.1*MKs)))}
+    const fo=Object.assign({},o,{ink:o.flower||o.ink,shade:o.flowerShade??o.shade,seed:(o.seed||1)+3});
+    piece(fl,fo,box,{shade:fs});knockIn(eye,fo.ink,fo,box,misOf(fo));
+    if(o.stamen)put(st,o.stamen,fo,box,1,null,...misOf(fo));return br}
+  // firecracker string: a cord down from (x,y) with n pairs of crackers angled off it, each red (o.ink) with a
+  // gold end band (o.trim) and a paper wrapper seam; o.len cracker length, o.ang swing
+  function firecrackers(x,y,n=5,o={}){const L=o.len??34,MKs=MK(L),w=Math.max(L*.3,1.5*MKs),step=w*1.25,M=at(x,y,o.ang),
+      body=new Path2D(),trim=new Path2D(),seam=new Path2D(),sh=new Path2D(),cord=new Path2D();
+    const H=10+n*step*2;cord.addPath(bandB([[0,0],[0,H-step*.6]],()=>.55*MKs));
+    for(let i=0;i<n*2;i++){const sd=i%2?1:-1,yy=10+i*step+step*.5,a=sd*(.42+.06*Math.sin(i*1.7)),dx=Math.sin(a)*sd,dy=Math.cos(a);
+      const A=[sd*w*.2,yy-dy*0],B=[A[0]+sd*Math.cos(.42)*L,yy+Math.sin(.42)*L*.55];
+      body.addPath(bar(A,B,w));const u=.8;trim.addPath(bar([A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u],B,w*1.04));
+      seam.addPath(bandB([[A[0]+(B[0]-A[0])*.1,A[1]+(B[1]-A[1])*.1-w*.18],[A[0]+(B[0]-A[0])*.72,A[1]+(B[1]-A[1])*.72-w*.18]],()=>.42*MKs));
+      const C=[(A[0]+B[0])/2,(A[1]+B[1])/2+w*.22];sh.addPath(bar(A.map((v,j)=>v+(j?w*.25:0)),B.map((v,j)=>v+(j?w*.25:0)),w*.5))}
+    const box=[x-L-6,y-4,x+L+6,y+H+L*.4];
+    put(tr(cord,M),o.trim||o.shade||o.ink,o,box,1,null,0,0);
+    piece(tr(body,M),o,box,{shade:tr(sh,M),paper:tr(seam,M)});
+    const m=misOf(o);put(tr(trim,M),o.trim||o.shade,o,box,1,null,-m[0]*.5,-m[1]*.5);return tr(body,M)}
+  // coin: round with a square hole (paper, knocked out of o.hole plates too), raised rims as paper rings, four
+  // blocky character marks; o.ink gold/yellow, o.shade a screened crescent
+  function coin(x,y,r,o={}){const MKs=MK(r*2),q=r*.27,body=new Path2D(),rims=new Path2D(),sh=new Path2D(),hole=new Path2D();
+    body.ellipse(x,y,r,r,0,0,Math.PI*2);hole.addPath(poly(new Path2D(),[[x-q,y-q],[x+q,y-q],[x+q,y+q],[x-q,y+q]]));body.addPath(hole);
+    const rw=.45*MKs,ring=[...Array(41)].map((_,i)=>[x+Math.cos(i/40*6.2832)*(r-rw*2.2),y+Math.sin(i/40*6.2832)*(r-rw*2.2)]);rims.addPath(bandB(ring,()=>rw));
+    const sq=q+rw*1.8;rims.addPath(bandB([[x-sq,y-sq],[x+sq,y-sq],[x+sq,y+sq],[x-sq,y+sq],[x-sq,y-sq]],()=>rw));
+    const cm=(r-rw*3.2+sq+rw)/2;for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){const cx=x+dx*cm,cy=y+dy*cm,c=Math.max(r*.13,.8*MKs);
+      rims.addPath(bandB([[cx-c,cy-c*.5],[cx+c,cy-c*.5]],()=>rw));rims.addPath(bandB([[cx,cy-c],[cx,cy+c]],()=>rw));rims.addPath(bandB([[cx-c*.8,cy+c*.55],[cx+c*.8,cy+c*.55]],()=>rw))}
+    sh.ellipse(x,y,r,r,0,0,Math.PI*2);sh.ellipse(x-r*.22,y-r*.22,r*.95,r*.95,0,0,Math.PI*2);
+    const box=[x-r-4,y-r-4,x+r+4,y+r+4];
+    knock(body,o.knock,o,box,o.choke??1);const m=misOf(o);
+    put(body,o.ink,o,box,o.d??1,o.screen,m[0],m[1],'evenodd');
+    if(o.shade){const G=g(o.shade);G.save();G.clip(shift(body,m[0]+2,m[1]+2),'evenodd');put(sh,o.shade,o,box,o.shadeD??.5,o.shadeScreen||'line',m[0]+2,m[1]+2,'evenodd');G.restore()}
+    for(const n of[o.ink,o.shade].filter(Boolean))knockIn(rims,n,o,box,m);
+    if(o.hole)knock(hole,o.hole,o,box,0);return body}
+  // doufang: a square set on its point (s = point to point), red, a paper border line inset, 福 upright in o.glyph
+  // ink (default o.shade); o.upside:true hangs it upside down (倒 "upside down" sounds like 到 "arrived")
+  function fu(x,y,s,o={}){const MKs=MK(s),h=s/2,dia=k=>poly(new Path2D(),[[x,y-h*k],[x+h*k,y],[x,y+h*k],[x-h*k,y]]);
+    const body=dia(1),bd=new Path2D(),k=.86,bw=.5*MKs;bd.addPath(bandB([[x,y-h*k],[x+h*k,y],[x,y+h*k],[x-h*k,y],[x,y-h*k],[x+h*k*.2,y-h*k*.8]],()=>bw));
+    const G=fuPath(x,y,s*(o.glyphSize??.5),o.upside?Math.PI:0),box=[x-h-4,y-h-4,x+h+4,y+h+4];
+    piece(body,o,box,{paper:bd});const gi=o.glyph||o.shade;if(gi){const m=misOf(o);put(G,gi,o,box,1,null,-m[0]*.7+1,-m[1]*.7+1)}
+    return{path:body,glyph:G}}
+
+  const Pr={fir,tree,holly,berries,star,starPath:(x,y,r,o={})=>starPath(x,y,r,o),snow,drift,cord,ribbon,bow,cap,heart,leaf,clover,put,knock,mark:MK,cell:cellOf,
+    lantern,tassel,plum,firecrackers,coin,fu,fuPath};
   Object.defineProperty(Pr,'bold',{get:()=>BO.bold,set:v=>{BO.bold=v},enumerable:true});return Pr};
 })();

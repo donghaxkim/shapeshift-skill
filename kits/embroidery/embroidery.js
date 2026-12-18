@@ -274,7 +274,9 @@ window.Embroidery=function(canvas,opts={}){
     a.lineCap=gG.lineCap='round';
     // needle holes left by stitches not (or no longer) sewn
     if(o.holes){a.fillStyle=`rgba(40,34,28,${.35*o.holes})`;for(let i=full;i<N;i++){const s=Q[i];if(s.pad)continue;for(const[x,y]of[[s.x0,s.y0],[s.x1,s.y1]]){a.beginPath();a.arc(x,y,.42,0,7);a.fill()}}}
-    const pads=[];let last=null;
+    const pads=[];let last=null;const SC=window.Score&&window.Score.on&&!o.silent?window.Score:null,act={};
+    if(SC&&!o.groups&&o.progress==null&&cnt>0&&cnt<N){const s=Q[Math.min(N-1,full)];SC.mark('sew',cnt/N,{x:mix(s.x0,s.x1,part)/500,y:mix(s.y0,s.y1,part)/500,len:.6,kind:'stroke'})}
+    E._glen=g=>{E._gl=E._gl&&E._gl.N===N?E._gl:{N};if(E._gl[g]==null){let L=0;for(const s of Q)if(s.g===g&&!s.pad)L+=Math.hypot(s.x1-s.x0,s.y1-s.y0);E._gl[g]=Math.min(500,L*.05)}return E._gl[g]};
     if(o.groups){ // per-group progress: stitch i of group g is sewn when p_g*n_g > its rank; ungrouped stitches follow count
       if(E._gN!==N){E._gN=N;const cnt0={};E._rank=Q.map(s=>s.g!=null?(cnt0[s.g]=(cnt0[s.g]||0)+1)-1:-1);E._gcount=cnt0}
       let busy=cnt<N&&cnt>0;
@@ -282,7 +284,9 @@ window.Embroidery=function(canvas,opts={}){
         const v=gp===undefined?Math.max(0,Math.min(1,cnt-i)):Math.max(0,Math.min(1,gp*E._gcount[s.g]-E._rank[i]));
         if(gp!==undefined&&gp>0&&gp<1)busy=true;
         if(v<=0){if(o.holes&&!s.pad&&gp!==undefined){a.fillStyle=`rgba(40,34,28,${.35*o.holes})`;for(const[x,y]of[[s.x0,s.y0],[s.x1,s.y1]]){a.beginPath();a.arc(x,y,.42,0,7);a.fill()}}continue}
-        if(s.pad){pads.push(s);continue}drawStitch(s,v);if(v<1||!last||last[1]>=1)last=[s,v]}
+        if(s.pad){pads.push(s);continue}drawStitch(s,v);if(v<1||!last||last[1]>=1)last=[s,v];if(SC&&gp!==undefined&&(v<1||!act[s.g]||act[s.g][1]>=1))act[s.g]=[s,v]}
+      if(SC)for(const g in o.groups){const p=o.groups[g],h=act[g];if(!(g in E._gcount))continue;      // kits/score.js: the needle's own place, per group
+        const x=h?mix(h[0].x0,h[0].x1,h[1]):250,y=h?mix(h[0].y0,h[0].y1,h[1]):250;SC.mark('sew:'+g,p,{x:x/500,y:y/500,len:E._glen(g)/500,kind:'stroke'})}
       if(!busy)last=null;
     }else{
     for(let i=0;i<full;i++){const s=Q[i];if(s.pad){pads.push(s);continue}drawStitch(s);last=[s,1]}

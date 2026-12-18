@@ -50,6 +50,20 @@ P.heart(cx,cy,size); P.leaf(cx,cy,ang,len); P.clover(cx,cy,size,{leaves:3|4});  
 ```
 How they draw on (`progress`): the piece is **inked** first (a roller wipe across it, ~0–0.5), then the **gouge cuts go in** one after another (~0.35–1), each cut pushing in over its own moment. Boughs and cords instead grow along their path from the first point; berries are stamped (rim, ink, then the highlight crescent is cut); snow flakes are cut out one by one (paper shows through whatever is inked under them); the snow line clears the ground to paper left→right, then its shade cuts go in.
 Details: holly = real spined outline, gouged midrib + veins, key shade cuts on one half; cord = keylined band with diagonal paper twist cuts (reads as rope at thumbnail, give it `w`≥3); fir tree = rough serrated tiers, white chevron cuts on the lit side, key cuts on the shade side; stars = ridge cut down each ray plus shade cuts on one half (faceted). Geometry is cached per params+seed, so animating progress is cheap; pieces follow the canvas transform (swing them with `g.rotate`).
-Sheet: `props.html` (`window.__setT`, `?still`, each piece draws on in turn), `props.png`. Snow needs an inked ground under it to show (paper flakes on paper are invisible).
+Sheet: `props.html` (`window.__setT`, `?still`, each piece draws on in turn), `props.png`.
+**Lunar New Year pieces** (same marks, same mark rule, same inked-then-cut draw-on; sheet: `props.html?sheet=lny`, `props-lny.png`, legibility 0.63 / texture 0.13 at 160 px):
+```js
+P.rope(pts,{w,ink,progress});                       // cord along any path (keylined band + paper twist cuts)
+const {top,bottom}=P.knot(cx,cy,s,{ink,w,progress}); // pan-chang knot: 45° lattice of cord, three ear loops, hanging loop, tail
+P.tassel(cx,cy,len,{w,ink,capInk,swing,progress});  // gold bead, bound neck, red skirt; thread cuts down it, ragged fringe
+const {hook}=P.lantern(cx,cy,r,{ink,capInk,swing,tassel,tasselLen,progress});  // round palace lantern + tassel
+P.blossom(cx,cy,s,{ink,heartInk,progress}); P.plum(pts,{flowers:[[u,size]..],size,width,twigs,ink,woodInk,progress});
+P.firecrackers(a,b,{size,angle,ink,bandInk,lit,progress});   // herringbone string; lit 0..1 burns it from the foot up
+P.coin(cx,cy,r,{ink,holeInk,progress});             // round cash coin, square hole cut through, raised rims, four stamped marks
+P.doufang(cx,cy,s,{ink,borderInk,charInk,fu,upside,progress});  // diamond-set red square, gold border, 福 (fu:false = empty)
+```
+How they draw on: the knot is tied in a knotter's order (hanging loop and frame as one cord, then the lattice, then the ears); the tassel's bead stamps, the neck is bound, the skirt is inked downward and its threads are cut top to bottom; the lantern body is inked bottom-up, the gold caps wipe on, ribs are gouged along the meridians, then the highlight and shade cuts, then the tassel; plum wood grows from the base, buds stamp and flowers open as it passes; firecrackers stamp in along the fuse; the coin's rim is cut round, then the hole is punched; the doufang is inked on the diagonal, the gold border is cut round it and 福 is written stroke by stroke in order (relief strokes in `charInk`, ≥ 1.05 mark wide). `swing` (rad) bends a tassel's skirt only: lag it behind the canvas rotation you swing the thing with, for follow-through. Default inks follow the sheet (`b` red, `a` gold, `key`); remap with `ink`/`capInk` when `b` is a brand colour (the Whop piece keeps `b` = #FA4616 for the mark and puts red on `c`). With `kits/score.js`, wrap with `Score.wrap(BP.props,{kind:{knot:'stroke',coin:'stroke'}})`: score.js's name rule would otherwise call a knot and a coin taps, though each takes 0.4–0.7 s to make.
+Still to do: the lantern is front-on only (no turn); the 福 strokes are a constructed regular-script skeleton, not a calligrapher's; firecracker `lit` draws a flash and chips but no smoke.
+ Snow needs an inked ground under it to show (paper flakes on paper are invisible).
 
-Files: `blockprint.js`, `blockprint-props.js`, `props.html`, `props.png`, `demo-vercel.html`, `demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html` wrappers, `test-*.png`, `tests.png`, `hero.png`, `winter-block-reference.html`.
+Files: `blockprint.js`, `blockprint-props.js`, `props.html` (`?sheet=lny`), `props.png`, `props-lny.png`, `demo-vercel.html`, `demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html` wrappers, `test-*.png`, `tests.png`, `hero.png`, `winter-block-reference.html`.

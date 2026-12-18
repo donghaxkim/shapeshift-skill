@@ -194,6 +194,119 @@ function Props(K){
   P.clover=(cx,cy,s,o={})=>{const g=lay(4,o.progress),sd=o.seed??1;
     if(g.n>0)strip(cut([[cx,cy],[cx+s*.08,cy+s*.4],[cx+s*.22,cy+s*.75]],g.n===1?g.u:1),s*.07,{colour:o.colour2||pal.green2,seed:sd,tilt:.5});
     for(let i=0;i<3&&i<g.n-1;i++){const a=-Math.PI/2+i*2*Math.PI/3,d=s*.27,c=[cx+Math.cos(a)*d,cy+Math.sin(a)*d];P.heart(c[0],c[1],s*.5,{angle:a+Math.PI/2,colour:i%2?(o.colour2||pal.green2):(o.colour||pal.green),seed:sd+i,progress:i===g.n-2?g.u:1})}};
+  // ================= Lunar New Year pieces =================
+  // Each is cut from paper, folded/scored and laid in hand order like the pieces above (progress 0..1, on twos).
+  // o.swing (radians) hangs a piece about its top point (for a live hold: a lantern or tassel swaying in a draft).
+  const around=(c,a,fn)=>{if(!a)return fn();const L=K.ctx();for(const g of[L.g,L.rg]){g.save();g.translate(c[0],c[1]);g.rotate(a);g.translate(-c[0],-c[1])}try{fn()}finally{L.g.restore();L.rg.restore()}};
+  P.around=around;
+  Object.assign(pal,{lred:'#c3272b',lred2:'#d9423a',plum:'#d2394a',pink:'#f2b8bd',branch:'#3b2a22',gold2:'#e6bf62',ink:'#1d1b1c'});
+  // crimped paper cap (alternating facets): a band x∈[x-w/2,x+w/2], y∈[y0,y1]; flare widens the far end (a tassel cap)
+  const crimp=(x,y0,y1,w,o={})=>{const fl=o.flare??0,n=Math.max(4,Math.round(w/(.9*MK()))),pts=[[x-w/2,y0],[x+w/2,y0],[x+w/2*(1+fl),y1],[x-w/2*(1+fl),y1]];
+    piece(pts,o.colour||pal.gold,{seed:o.seed??1,step:3,dev:.1,shade:o.shade??.8});
+    for(let i=0;i<n;i++){const a0=i/n,a1=(i+1)/n,X=(u,y)=>x-w/2*(1+fl*(y-y0)/((y1-y0)||1))+w*(1+fl*(y-y0)/((y1-y0)||1))*u;
+      K.tone([[X(a0,y0),y0],[X(a1,y0),y0],[X(a1,y1),y1],[X(a0,y1),y1]],i%2?lit(1,0,.5):lit(-1,0,.5));if(i)crease([X(a0,y0)+.3,y0+.4],[X(a0,y1),y1-.4],{strength:.6,width:.3,valley:i%2})}
+    K.tone([[x-w/2,y0],[x+w/2,y0],[x+w/2,y0+Math.min(2,(y1-y0)*.25)],[x-w/2,y0+Math.min(2,(y1-y0)*.25)]],lit(0,-1,.7))};
+  // a diamond knot (folded on both diagonals: four facets)
+  const knot=(c,r,o={})=>{const d=[[c[0],c[1]-r],[c[0]+r,c[1]],[c[0],c[1]+r],[c[0]-r,c[1]]];piece(d,o.colour||pal.gold,{seed:o.seed??3,step:2.5,dev:.08,shade:.8});
+    for(let i=0;i<4;i++){const A=d[i],B=d[(i+1)%4],m=[(A[0]+B[0])/2-c[0],(A[1]+B[1])/2-c[1]];K.tone([c,A,B],lit(m[0],m[1],.6))}
+    crease(d[0],d[2],{strength:.6,width:.3});crease(d[1],d[3],{strength:.6,width:.3,valley:1})};
+  // ---- tassel: a small diamond knot, a crimped cap, then a red paper fringe whose slits are cut one by one.
+  //      (x,y) = top (where it hangs); len = total length; o.swing hangs it; o.lag bends the fringe further (follow-through)
+  P.tassel=(x,y,len,o={})=>{const sd=o.seed??1,w=o.w??len*.34,kr=Math.max(len*.07,.5*MK()),capH=len*.16,y1=y+kr*2+capH,fy=y1+len*.62,g=lay(4,o.progress),col=o.colour||pal.lred;
+    around([x,y],o.swing||0,()=>{
+      if(g.n>0)nudge([x,y+kr],g.n===1?g.u:1,sd,()=>{strip([[x,y-(o.cord??0)],[x,y+kr]],Math.max(1.6,.3*MK()),{colour:o.cordColour||col,twist:3,step:1,seed:sd})});
+      if(g.n>1)nudge([x,y+kr],g.n===2?g.u:1,sd+1,()=>knot([x,y+kr],kr,{colour:o.knotColour||pal.gold,seed:sd+1}));
+      if(g.n>2)around([x,y1],o.lag||0,()=>nudge([x,y1],g.n===3?g.u:1,sd+2,()=>{
+        const fw=w*(o.flare??1.3),wt=w*.82,F=[[x-wt/2,y1-1],[x+wt/2,y1-1],[x+fw/2,fy],[x-fw/2,fy]];piece(F,col,{seed:sd+2,step:3,dev:.15,shade:.8});
+        // strands: thin facets turned alternately (the fringe is a bundle, not a flat card)
+        const ns=Math.max(3,Math.floor(fw/(1.1*MK())));for(let i=0;i<ns;i++){const u0=i/ns,u1=(i+1)/ns,X=(u,yy)=>mix(x-mix(w,fw,(yy-y1)/(fy-y1))/2,x+mix(w,fw,(yy-y1)/(fy-y1))/2,u);
+          K.tone([[X(u0,y1),y1],[X(u1,y1),y1],[X(u1,fy),fy],[X(u0,fy),fy]],(i%2?lit(1,0,.35):lit(-1,0,.35))+(H(sd+i)-.5)*.15)}
+        // slits cut up from the bottom, as many as progress allows (the last strand's cut still opening)
+        const cutN=g.n>3?Math.ceil(lay(ns-1,g.u).n):0;for(let i=1;i<=Math.min(ns-1,cutN);i++){const u=i/ns,sw=Math.max(.7,.22*MK()),top=y1+(fy-y1)*(.18+.08*H(sd+i*5));
+          const xa=mix(x-w/2,x-fw/2,1)+(fw)*u,xt=mix(x-w/2,x+w/2,u)+(xa-mix(x-w/2,x+w/2,u))*.18;K.window([[xt,top],[xa-sw/2,fy+2],[xa+sw/2,fy+2]],{step:6,dev:.1,overcut:0})}}));
+      if(g.n>2)nudge([x,y1],g.n===3?g.u:1,sd+3,()=>crimp(x,y+kr*2-.5,y1+1,w*.78,{colour:o.capColour||pal.gold,seed:sd+3,flare:.12}))})};
+  // ---- round palace lantern: the body (an ellipse of red paper) is laid, its ribs are scored as curved meridians
+  //      (each gore a flat facet turned towards its side, so the body reads round), gold caps top and bottom, the
+  //      hanging cord, then the tassel. (cx,cy) = body centre, r = half width. Returns the hang point.
+  P.lantern=(cx,cy,r,o={})=>{const sd=o.seed??1,ry=r*(o.squash??.82),nr=o.ribs??7,col=o.colour||pal.lred,g=lay(5,o.progress),capW=r*(o.cap??.62),capH=Math.max(r*.16,1.2*MK()),top=cy-ry,bot=cy+ry,hang=[cx,top-capH-(o.hang??r*.5)];
+    const meri=(th,n=18)=>{const out=[];for(let j=0;j<=n;j++){const v=-1+2*j/n,yy=cy+v*ry*.985,s=Math.sqrt(Math.max(0,1-v*v));out.push([cx+Math.sin(th)*r*s,yy])}return out};
+    around(hang,o.swing||0,()=>{
+      if(g.n>3)P.cord(hang,[cx,top-capH+1],{sag:0,w:Math.max(1.8,.32*MK()),colour:o.cordColour||pal.gold,progress:g.n===4?g.u:1,seed:sd});
+      if(g.n>0)nudge([cx,cy],g.n===1?g.u:1,sd,()=>{const body=[];for(let i=0;i<64;i++){const a=i/64*Math.PI*2;body.push([cx+Math.cos(a)*r,cy+Math.sin(a)*ry])}
+        piece(body,col,{seed:sd,step:4,dev:.18,shade:o.shade??.8,off:2});
+        // gores between meridians, toned by which way they face; the ribs are scored along the meridians
+        const ths=[...Array(nr+1)].map((_,i)=>-Math.PI/2+Math.PI*i/nr);
+        for(let i=0;i<nr;i++){const A=meri(ths[i]),B=meri(ths[i+1]).reverse(),mid=(ths[i]+ths[i+1])/2;K.tone([...A,...B],lit(Math.sin(mid),-.18,.18+.5*Math.abs(Math.sin(mid)))+(i%2?.04:-.04),{clip:body})}
+        const ribsN=g.n>1?nr-1:Math.floor((nr-1)*g.u*.999);
+        for(let i=1;i<=ribsN;i++){const M=meri(ths[i],12);for(let j=0;j<M.length-1;j++)crease(M[j],M[j+1],{strength:.75,width:.42,seed:sd+i*20+j})}
+        // the body's top and bottom shade under the caps (a round body turns away there)
+        K.tone([[cx-r,top],[cx+r,top],[cx+r,top+ry*.18],[cx-r,top+ry*.18]],-.18,{clip:body});K.tone([[cx-r,bot-ry*.22],[cx+r,bot-ry*.22],[cx+r,bot],[cx-r,bot]],-.32,{clip:body})});
+      if(g.n>2)nudge([cx,cy],g.n===3?g.u:1,sd+1,()=>{crimp(cx,top-capH,top+capH*.45,capW,{colour:o.capColour||pal.gold,seed:sd+1});crimp(cx,bot-capH*.45,bot+capH,capW,{colour:o.capColour||pal.gold,seed:sd+2})});
+      if(g.n>4&&o.tassel!==false)P.tassel(cx,bot+capH-1,o.tasselLen??r*1.05,{seed:sd+5,progress:g.u,colour:o.tasselColour||col,lag:o.lag,w:r*.3})});
+    return hang};
+  // ---- plum blossom: five round petals laid one over the next (each turned out from the centre, so the flower is
+  //      a shallow cup), a gold punched centre, stamens scored. P.plum lays a jointed branch, then flowers and buds.
+  P.blossom=(cx,cy,r,o={})=>{const sd=o.seed??1,a0=o.angle??H(sd)*1.3,g=lay(o.bud?1:7,o.progress),col=o.colour||pal.plum;
+    if(o.bud){if(g.n)nudge([cx,cy],g.u,sd,()=>{const pts=K.poly.circle(cx,cy,r*.5,16);piece(pts,col,{seed:sd,step:2,dev:.08,shade:.75,off:1.2});fold(pts,[cx,cy-r*.5],[cx,cy+r*.5],{tilt:.35,crease:.5})});return}
+    for(let i=0;i<5&&i<g.n;i++){const a=a0+i*Math.PI*2/5,c=[cx+Math.cos(a)*r*.52,cy+Math.sin(a)*r*.52],pts=K.poly.circle(c[0],c[1],r*.46,18).map((p,j)=>{const d=Math.atan2(p[1]-cy,p[0]-cx)-a,nb=Math.cos(d)>.97?.92:1;return[c[0]+(p[0]-c[0])*nb,c[1]+(p[1]-c[1])*nb]});
+      nudge(c,i===g.n-1?g.u:1,sd+i,()=>{piece(pts,i%2?(o.colour2||col):col,{seed:sd+i*3,step:2.4,dev:.1,shade:.7,off:Math.max(1,.4*MK()),blur:Math.max(.9,.22*MK())});
+        K.tone(pts,lit(Math.cos(a),Math.sin(a),.35));crease([cx+Math.cos(a)*r*.2,cy+Math.sin(a)*r*.2],[cx+Math.cos(a)*r*.7,cy+Math.sin(a)*r*.7],{strength:.35,width:.3,valley:1})})}
+    if(g.n>5)nudge([cx,cy],g.n===6?g.u:1,sd+7,()=>{for(let i=0;i<5;i++){const a=a0+Math.PI/5+i*Math.PI*2/5;crease([cx+Math.cos(a)*r*.18,cy+Math.sin(a)*r*.18],[cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62],{strength:.8,width:.35})}});
+    if(g.n>6)nudge([cx,cy],g.u,sd+8,()=>{const pts=K.poly.circle(cx,cy,Math.max(r*.2,.6*MK()),12);piece(pts,o.centre||pal.gold,{seed:sd+9,step:1.6,dev:.06,shade:.6,off:.8,blur:.6});K.tone(pts,lit(-1,-1,.3))})};
+  P.plum=(path,o={})=>{const sd=o.seed??1,sz=o.size??1,pts=resample(path,2),T=len(pts),N=normals(pts),fl=o.flowers??5,bd=o.buds??3,tw=o.twigs??2,g=lay(2+tw+fl+bd,o.progress);
+    // the branch: a dark strip, thick at the base, kinked (plum wood is angular), scored along one side like bark
+    const stemFrac=g.n>1?1:g.u;strip(cut(pts,Math.max(.04,stemFrac)),u=>Math.max((o.stem??9)*sz*(1-.6*u),.5*MK()),{colour:o.branchColour||pal.branch,seed:sd,tilt:.4,step:4});
+    const twigs=[];for(let i=0;i<tw;i++){const u=.3+.45*i/Math.max(1,tw-1)+(H(sd+i)-.5)*.1,k=Math.min(pts.length-1,Math.round(u*(pts.length-1))),p=pts[k],side=i%2?1:-1,L=T*(.28+.1*H(sd+i*3));
+      const a=[p[0]+N[k][0]*side*L*.5+(pts[Math.min(pts.length-1,k+4)][0]-p[0])*1.5,p[1]+N[k][1]*side*L*.5+(pts[Math.min(pts.length-1,k+4)][1]-p[1])*1.5],b=[a[0]+N[k][0]*side*L*.45+(H(sd+i*7)-.5)*L*.3,a[1]+N[k][1]*side*L*.45-L*.2];
+      twigs.push(resample([p,a,b],2))}
+    twigs.forEach((tp,i)=>{if(g.n>2+i||(g.n===2+i&&g.u))strip(cut(tp,g.n>2+i?1:g.u),u=>Math.max((o.stem??9)*sz*.6*(1-.5*u),.4*MK()),{colour:o.branchColour||pal.branch,seed:sd+i*9,tilt:.4,step:4})});
+    // flower and bud places: along the branch and twigs, alternating sides, sitting on the wood
+    const all=[pts,...twigs],spots=[];for(let i=0;i<fl+bd;i++){const line=all[i%all.length],j=Math.floor(i/all.length),m=Math.ceil((fl+bd)/all.length),u=.3+.68*((j+.5)/m)+(H(sd+i)-.5)*.08,k=Math.min(line.length-1,Math.round(u*(line.length-1)));spots.push(line[k])}
+    for(let i=0;i<fl+bd;i++){const n0=2+tw+i;if(g.n<=n0)break;const p=spots[i],u=g.n===n0+1?g.u:1;
+      if(i<fl)P.blossom(p[0],p[1],(o.flower??14)*sz*(.85+.3*H(sd+i*5)),{seed:sd+i*13,progress:u,colour:o.colour,colour2:o.colour2,centre:o.centre});
+      else P.blossom(p[0],p[1],(o.flower??14)*sz*.62,{bud:1,seed:sd+i*13,progress:u,colour:o.colour})}};
+  // ---- firecracker string: the cord draws on from the top, then crackers are laid top to bottom, alternately
+  //      left and right; each is a rolled tube (three facets across: lit, flat, shaded) with a gold wrap and a fuse
+  P.firecrackers=(a,n,o={})=>{const sd=o.seed??1,L=o.size??26,w=Math.max(L*.34,1.6*MK()),gap=o.gap??L*.42,b=[a[0],a[1]+gap*(n+.6)],g=lay(n+1,o.progress),col=o.colour||pal.lred;
+    around(a,o.swing||0,()=>{
+      P.cord(a,b,{sag:0,w:Math.max(1.8,.3*MK()),colour:o.cordColour||pal.gold,progress:g.n>1?1:g.u,seed:sd});
+      for(let i=0;i<n&&i<g.n-1;i++){const side=i%2?1:-1,y=a[1]+gap*(i+.8),ang=Math.PI/2+side*(.95+(H(sd+i)-.5)*.2),ax=[Math.cos(ang),Math.sin(ang)],nx=[-ax[1],ax[0]],p0=[a[0]+ax[0]*1.5,y+ax[1]*1.5];
+        const P4=(t,s)=>[p0[0]+ax[0]*L*t+nx[0]*w*s,p0[1]+ax[1]*L*t+nx[1]*w*s],tube=[P4(0,-.5),P4(1,-.5),P4(1,.5),P4(0,.5)];
+        nudge(p0,i===g.n-2?g.u:1,sd+i,()=>{piece(tube,i%3===2?(o.colour2||pal.lred2):col,{seed:sd+i*5,step:3,dev:.12,shade:.8,off:Math.max(1.2,.45*MK())});
+          for(const[s0,s1,v]of[[-.5,-.17,lit(nx[0],nx[1],.55)],[-.17,.17,.02],[.17,.5,lit(-nx[0],-nx[1],.55)]])K.tone([P4(0,s0),P4(1,s0),P4(1,s1),P4(0,s1)],v);
+          crease(P4(.04,-.17),P4(.96,-.17),{strength:.5,width:.3});crease(P4(.04,.17),P4(.96,.17),{strength:.5,width:.3,valley:1});
+          const wr=[P4(.38,-.54),P4(.56,-.54),P4(.56,.54),P4(.38,.54)];piece(wr,o.wrap||pal.gold,{seed:sd+i*7,step:2,dev:.08,shade:.6,off:.8,blur:.6});
+          for(const[s0,s1,v]of[[-.54,-.17,lit(nx[0],nx[1],.55)],[-.17,.17,.05],[.17,.54,lit(-nx[0],-nx[1],.55)]])K.tone([P4(.38,s0),P4(.56,s0),P4(.56,s1),P4(.38,s1)],v);
+          strip([P4(1,0),P4(1.22,.12)],Math.max(1.2,.22*MK()),{colour:pal.ink,seed:sd+i,tilt:.3,shade:0})})}})};
+  // ---- coin (round, square hole): a gold disc is laid, the square hole is cut (what is under shows through), then
+  //      the raised rim ring and the hole's rim are laid as thin strips; four short bars stand for the inscription.
+  P.coin=(cx,cy,r,o={})=>{const sd=o.seed??1,g=lay(4,o.progress),hs=r*(o.hole??.27),col=o.colour||pal.gold,col2=o.colour2||pal.gold2,rw=Math.max(r*.13,.6*MK());
+    const sq=s=>[[cx-s,cy-s],[cx+s,cy-s],[cx+s,cy+s],[cx-s,cy+s]];
+    if(g.n>0)nudge([cx,cy],g.n===1?g.u:1,sd,()=>{const d=K.poly.circle(cx,cy,r,48);piece(d,col,{seed:sd,step:4,dev:.15,shade:o.shade??.8,off:Math.max(1.6,.5*MK())});K.tone(d,lit(-1,-1,.12))});
+    if(g.n>1)K.window(sq(hs),{step:5,dev:.12,overcut:.7,seed:sd+3});
+    if(g.n>2)nudge([cx,cy],g.n===3?g.u:1,sd+1,()=>{strip(K.poly.circle(cx,cy,r-rw/2,40),rw,{closed:1,colour:col2,tilt:.6,shade:.6,step:2,seed:sd+1});
+      const s=hs+rw*.55,R4=sq(s),inner=new Path2D();[R4,sq(hs)].forEach(q=>{q.forEach((p,i)=>i?inner.lineTo(...p):inner.moveTo(...p));inner.closePath()});
+      K.overShade(inner,{strength:.7,offset:Math.max(.9,.3*MK()),blur:.8,rule:'evenodd'});K.sheet(inner,col2,{rule:'evenodd'});
+      for(let i=0;i<4;i++){const A=R4[i],B=R4[(i+1)%4],a=sq(hs)[i],b=sq(hs)[(i+1)%4],m=[(A[0]+B[0])/2-cx,(A[1]+B[1])/2-cy];K.tone([A,B,b,a],lit(-m[0],-m[1],.6))}});
+    if(g.n>3)nudge([cx,cy],g.u,sd+2,()=>{const mid=(hs+rw*.55+r-rw)/2,bl=Math.max(r*.16,.9*MK()),bw=Math.max(r*.07,.5*MK());
+      for(let i=0;i<4;i++){const a=i*Math.PI/2,c=[cx+Math.cos(a)*mid,cy+Math.sin(a)*mid],ax=[Math.sin(a),-Math.cos(a)],q=[[c[0]-ax[0]*bl/2-Math.cos(a)*bw/2,c[1]-ax[1]*bl/2-Math.sin(a)*bw/2],[c[0]+ax[0]*bl/2-Math.cos(a)*bw/2,c[1]+ax[1]*bl/2-Math.sin(a)*bw/2],[c[0]+ax[0]*bl/2+Math.cos(a)*bw/2,c[1]+ax[1]*bl/2+Math.sin(a)*bw/2],[c[0]-ax[0]*bl/2+Math.cos(a)*bw/2,c[1]-ax[1]*bl/2+Math.sin(a)*bw/2]];
+        piece(q,col2,{seed:sd+i*3,step:2,dev:.06,shade:.6,off:.8,blur:.5});fold(q,[c[0]-ax[0]*bl/2,c[1]-ax[1]*bl/2],[c[0]+ax[0]*bl/2,c[1]+ax[1]*bl/2],{tilt:.4,crease:.5})}})};
+  // ---- 福 doufang: a red square set on its point, folded on its diagonals (it was folded to be cut), a gold border
+  //      strip laid inside its edge, then the character cut from gold paper and glued on (o.flip: upside down,
+  //      "福 has arrived"). The glyph comes from the system's CJK font (o.font); it falls back to a plain diamond
+  //      lattice when no CJK font is present (o.glyph:false forces that). s = half diagonal.
+  P.doufang=(cx,cy,s,o={})=>{const sd=o.seed??1,g=lay(3,o.progress),col=o.colour||pal.lred,gd=o.gold||pal.gold,D=(r)=>[[cx,cy-r],[cx+r,cy],[cx,cy+r],[cx-r,cy]];
+    if(g.n>0)nudge([cx,cy],g.n===1?g.u:1,sd,()=>{const d=D(s);piece(d,col,{seed:sd,step:5,dev:.2,shade:o.shade??.85,off:Math.max(1.8,.55*MK())});
+      fold(d,d[0],d[2],{tilt:.22,crease:.7});crease(d[3],d[1],{strength:.45,width:.35,valley:1})});
+    if(g.n>1)nudge([cx,cy],g.n===2?g.u:1,sd+1,()=>{const bw=Math.max(s*.05,.55*MK());strip(D(s*.86),bw,{closed:1,colour:gd,tilt:.55,shade:.6,step:2,seed:sd+1})});
+    if(g.n>2)nudge([cx,cy],g.u,sd+2,()=>{const L=K.ctx(),fs=s*(o.size??.92),fnt=o.font||`900 ${fs.toFixed(1)}px "Noto Serif CJK SC","Noto Sans CJK SC","Source Han Serif SC","Songti SC","STSong","SimSun","Hiragino Mincho ProN",serif`;
+      const probe=document.createElement('canvas').getContext('2d');probe.font=fnt;const ok=o.glyph!==false&&probe.measureText('福').width>fs*.6;
+      const draw=(gc,fill,dx=0,dy=0,blur=0)=>{gc.save();gc.translate(cx+dx,cy+dy);if(o.flip)gc.rotate(Math.PI);if(blur)gc.filter=`blur(${(blur*gc.canvas.width/K.U).toFixed(1)}px)`;gc.fillStyle=fill;
+        if(ok){gc.font=fnt;gc.textAlign='center';gc.textBaseline='middle';gc.fillText(o.text||'福',0,fs*.04)}
+        else{const q=s*.42;gc.beginPath();for(const[x,y]of[[0,-q],[q,0],[0,q],[-q,0]]){gc.moveTo(x,y-q*.5);gc.lineTo(x+q*.5,y);gc.lineTo(x,y+q*.5);gc.lineTo(x-q*.5,y);gc.closePath()}gc.fill()}
+        gc.restore()};
+      const l=K.lamp(),off=Math.max(1.6,.5*MK());draw(L.rg,'rgb(38,38,38)',-l[0]*off,-l[1]*off,Math.max(1.2,.3*MK()));draw(L.g,gd);draw(L.rg,'rgb(150,150,150)');
+      draw(L.rg,'rgb(205,205,205)',l[0]*.5,l[1]*.5);draw(L.rg,'rgb(150,150,150)',-l[0]*.35,-l[1]*.35);L.dirty=true})};
   return P}
 window.CutPaperProps=Props;
 // every CutPaper instance gets K.props

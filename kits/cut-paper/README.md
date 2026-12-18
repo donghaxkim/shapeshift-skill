@@ -2,7 +2,7 @@
 
 Layered cut paper: jianzhi lace, stacked coloured card on spacers (Zim&Zou, Google's Lunar New Year 2023 doodle), and silhouette / shadow theatre (Reiniger) via a backlit mode.
 
-**Fits:** Lunar New Year (red/gold jianzhi), Halloween (backlit silhouette, black on orange glow), Christmas (white lace snowflake windows, layered card), Valentine's (folded-symmetric hearts, red on pink), Easter (pastel stacked layers). Works for Diwali too (backlit = lantern).
+**Fits:** Lunar New Year (red/gold jianzhi; occasion pieces: lantern, tassel, plum, firecrackers, coin, 福 doufang), Halloween (backlit silhouette, black on orange glow), Christmas (white lace snowflake windows, layered card), Valentine's (folded-symmetric hearts, red on pink), Easter (pastel stacked layers). Works for Diwali too (backlit = lantern).
 
 ## How it works
 1. **Marks (Canvas 2D, 4 layers + card).** You cut paper; you don't draw shading.
@@ -71,6 +71,21 @@ Common options: `seed`, `colour/colour2/light` (default palette `K.props.pal`), 
 | cord / ribbon / bow | `cord(a,b,{sag})`, `ribbon(path,{w,from:'mid',turn,pleats})`, `bow(cx,cy,s)` | The cord is a twisted strip (alternating facets with diagonal creases) that draws on from the hook. The ribbon is centre-folded, its ends turn down over an edge, and it gathers into pleats at pinch points. It unrolls from one end or from the middle. The bow is two ridged loops, notched tails and a pleated knot, laid as tails, loops, then knot. |
 | bauble | `bauble(x,y,r)` → hook point | A crimped cap (alternating facets) and a ring hook. |
 | heart, leaf, clover | `heart(cx,cy,s)`, `leaf(c,len,ang)`, `clover(cx,cy,s)` | A folded-and-cut heart (centre crease), a leaf with a midrib fold and scored veins, and a clover made of three folded hearts plus a stem. |
+
+### Lunar New Year pieces
+Same rules (cut, folded/scored, laid in hand order; `progress` 0..1; `P.mark`/`P.bold` honoured: fringe slits ≥ .22 mark wide and ~1.1 mark apart, knots ≥ .5 mark, crimp facets ~.9 mark, coin rim ≥ .6 mark, cast shade ≥ .45 mark). Palette additions in `P.pal`: `lred #c3272b`, `lred2`, `plum`, `pink`, `branch`, `gold2`, `ink`. `o.swing` (radians) hangs a piece about its top point and `P.around(c,a,fn)` rotates anything you draw: rebuild that layer on twos for a live hold (a draft through the room).
+
+| piece | API | how it's made / draws on |
+|---|---|---|
+| tassel | `tassel(x,y,len,{w,swing,lag,cord,colour})` | Hangs from (x,y): a twisted cord, a gold diamond knot folded on both diagonals, a crimped gold cap, then a red fringe (strands turned alternately) whose slits are cut one by one from the bottom. `lag` bends the fringe a little further than the swing (follow-through). |
+| lantern | `lantern(cx,cy,r,{ribs,squash,swing,tassel,hang})` → hang point | Round palace lantern. The red body is laid, curved meridian ribs are scored one by one (each gore a flat facet turned to its side, so it reads round), gold crimped caps top and bottom, the cord, then the tassel. |
+| plum blossom | `blossom(cx,cy,r,{bud})`, `plum(path,{flowers,buds,twigs,flower,stem})` | Five round petals laid one over the next (each turned out from the centre, a scored vein), stamens scored, a gold punched centre. `plum` grows a kinked dark branch and twigs, then lays flowers and buds along them. |
+| firecrackers | `firecrackers(top,n,{size,gap,swing})` | A gold cord draws down; red tubes are laid top to bottom, alternately left and right, each three facets across (rolled), with a gold wrap band and a dark fuse. |
+| coin | `coin(cx,cy,r,{hole})` | A gold disc is laid, the square hole is **cut** (whatever is on the layers below shows through), a raised rim ring and the hole's rim are laid, four short folded bars stand for the inscription. |
+| 福 doufang | `doufang(cx,cy,s,{flip,glyph,font,text})` | A red square set on its point, folded on its diagonals; a gold border strip; then 福 cut from gold paper and glued on (shade + lit edge in the relief). Uses the system CJK font; with none it falls back to a diamond lattice (`glyph:false` forces that). `flip` = upside down (福到了). Text in frame: the occasion must still read with it masked. |
+
+`props.html?set=lny` lays all of them on one sheet (lantern and tassel swinging). Thumbnail check (640 px sheet, `thumb_check.py`): legibility 0.658 (PASS), texture 0.044 (cut paper is flat by nature, as for the Christmas sheet: 0.65 / 0.042).
+Known limits: the swing rotates the piece's pixels on its layer, so rebuild that layer each tick (keep swinging pieces on a layer of their own); the coin's hole and the tassel's slits are windows and cut through anything earlier on the same layer; the 福 glyph depends on the viewer's fonts.
 
 `props.html` shows all the pieces on one sheet, laid on in sequence (`__setT`, `?still`, 6 s loop). `props.png` is the finished sheet.
 Known limits: the pieces in one sheet share one height (overlap shade fakes the stacking). The snow `fall` is a scroll, not a tumble. Flakes are small at thumbnail size.
