@@ -105,7 +105,7 @@ class Foley:
             [np.median(np.array(e['samples'])[:, 3]) for e in ev if e['kind'] == 'stroke'] or [1.0], 60)) or 1.0
         self.busy = []                                          # one hand, one needle, one pair of scissors: see one_tool()
         for e in ev:
-            big = e['kind'] != 'global' and e['peak'] > 6 * ref
+            big = e['kind'] != 'global' and e['peak'] > 6 * ref and sc.get('source') != 'page'   # only pixels mistake a fade for a mark
             lvl = 1.0 if e['kind'] == 'global' or big else float(np.clip(np.sqrt(e['peak'] / ref), 0, 2.2)) / 1.5
             if e['kind'] == 'motion': sig, at = self.motion(e)
             elif e['kind'] == 'global' or big: sig, at = self.process(e)
@@ -235,6 +235,8 @@ class Foley:
     def _tap_block_print(self, e, lvl):
         return self.mix(self.modal([(240, .03, -6), (610, .02, 0), (980, .012, -4)], .002) * .5, self.burst(.02, 400, 5000, .004) * .3) * lvl * .2, e['t0'] + .003
     def _process_block_print(self, e):
+        part = e.get('part')
+        if part in ('roll', 'press', 'peel'): return self._bp_part(e, part)
         d = float(np.clip(e['t1'] - e['t0'], .35, 1.2)); n = int((d + 1.4) * self.sr); t = np.arange(n) / self.sr
         roll = np.clip(t / .06, 0, 1) * np.clip((d - t) / .1 + 1, 0, 1)
         rumble = self.lp(self.pink(n, 2), 220) * (1 + .2 * np.sin(2 * np.pi * 7 * t))
@@ -245,6 +247,18 @@ class Foley:
         m = int(.9 * self.sr); pl = self.hp(self.grains(np.linspace(300, 2000, m), m, self.burst(.002, 1800, 9000, .0005), .5), 1800)
         pl *= np.sin(np.linspace(0, np.pi, m)) ** .7 * .07; j2 = j + int(.3 * self.sr); x[j2:j2 + m] += pl[:max(0, n - j2)]   # peel
         return x, e['t0']
+
+    def _bp_part(self, e, part):
+        d = max(.12, e['t1'] - e['t0'])
+        if part == 'press':
+            th = self.modal([(65, .12, 0), (140, .07, -4), (310, .04, -8)], .003) * .5; ck = self.burst(.004, 200, 12000, .001) * .1; th[:len(ck)] += ck
+            return th, e['t0']
+        n = int((d + .1) * self.sr); t = np.arange(n) / self.sr; env = np.clip(t / .05, 0, 1) * np.clip((d - t) / .08 + 1, 0, 1)
+        if part == 'roll':
+            x = self.lp(self.pink(n, 2), 220) * (1 + .2 * np.sin(2 * np.pi * 7 * t)) * .5 + self.hp(self.grains(3000, n, self.burst(.0015, 2500, 12000, .0003), .4), 2500) * .5
+            return x * env * .05, e['t0']
+        pl = self.hp(self.grains(np.linspace(300, 2000, n), n, self.burst(.002, 1800, 9000, .0005), .5), 1800)
+        return pl * np.sin(np.linspace(0, np.pi, n)) ** .7 * .07, e['t0']
 
     # ================= risograph: the machine's cycle, locked to the passes =================
     def _cycle(self, dur, cov=.5, f0=110.):

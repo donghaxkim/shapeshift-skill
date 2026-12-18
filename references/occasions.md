@@ -38,7 +38,8 @@ Kit fit was learned from blind tests: a kit whose look belongs to another occasi
 
 ## Lunar New Year
 - **Strong:** red lantern; red envelope; spring couplets (春联) and 福; the year's zodiac animal; red + gold.
-- **Confused with:** generic "Chinese" décor (avoid stereotype), Mid-Autumn (lantern + moon), Diwali (lanterns + light).
+- **Confused with:** generic "Chinese" décor (avoid stereotype), Mid-Autumn (lantern + moon), Diwali (lanterns + light). Tested blind (5 logos, Dec 2026): **a single lantern reads as Mid-Autumn** (55 % at 96 px), so pair it with a second cue that is legible at 96 px (a 福 doufang, firecracker strings, a couplet strip), not a small seal; **red with a green brand colour reads as Christmas** at 96 px (35 %): keep the green to the mark only, move the occasion colour to red + gold on a warm or cream ground, never green ground or green props; **a 福 doufang alone is year-round décor**, and generic plum sprigs and filigree read as stock ornament.
+- **Never on the mark:** don't write or stamp 福 (or anything) on the logo's own surface, don't hang a coin or knot over its points, don't cut ornament through its solid fill. The character, seal or coin goes beside the mark or in a part of the composition that isn't the logo (`scripts/brand_check.py`: covered ≤ 15 %).
 - **Fresher:** paper-cut window flowers (jianzhi 窗花), New Year woodblock prints (nianhua), calligraphy of 福 written upside-down on doors, lion-dance colours, the year's animal drawn from the mark's shape.
 - **Kits:** cut paper (jianzhi), ink brush (with a seal, 福 or 春), block print (nianhua), risograph.
 - **Sound signature:** one gong or a short firecracker crackle.

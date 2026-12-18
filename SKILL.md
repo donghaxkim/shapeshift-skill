@@ -44,7 +44,7 @@ Keep a task list. Spend the time on ideas and craft, not on rendering. Steps mar
 
 7. **Design and gate the hero frame before animating.** Make the chosen direction's hero frame at full quality, then the three checks (`references/review.md`), by a fresh reviewer or the person:
    - **Occasion**: named unprompted at 160 px and 96 px.
-   - **Brand**: beside the original, clearly that logo: silhouette, gaps and stroke weight intact, brand colour present.
+   - **Brand**: beside the original, clearly that logo: silhouette, gaps and stroke weight intact, brand colour present. **Measure it**: `python3 scripts/brand_check.py piece.html --hold <t>` (silhouette IoU ≥ 0.85, outline ≥ 0.75, covered ≤ 15 %). In tests, makers passed their own squashed, cropped and overprinted marks three times out of five; the script and a fresh reviewer did not. Draw the mark from `logo.js`'s exact paths, never a retraced or re-proportioned copy.
    - **Craft**: beside three references, it belongs; it is authored, not clip-art.
    Fix the hero until all three pass.
 
@@ -91,6 +91,6 @@ Recipes are in `references/styles.md`. Deliver code where the style allows, and 
 - `references/occasion-cues.md`: cues for other occasions.
 - `references/spec.md`, `references/banned.md` (including the classic-look fallbacks), `references/motion-craft.md`, `references/premium.md`, `references/sound.md`, `references/review.md` (who approves, the gates).
 - `references/sound-research.md`: what each medium really sounds like and how to synthesize it (with sources).
-- `scripts/`: `shoot.mjs`, `check_loop.py`, `gate_sheets.py`, `tile.py`, `thumb_check.py`, `stroke_score.py`, `foley.py`, `foley_score.py`, `sound_kit.py`, `make_video.py`.
+- `scripts/`: `shoot.mjs`, `check_loop.py`, `brand_check.py`, `gate_sheets.py`, `tile.py`, `thumb_check.py`, `stroke_score.py`, `foley.py`, `foley_score.py`, `sound_kit.py`, `make_video.py`.
 - `kits/`: ready style kits (each a JS module, README and demo).
 - `assets/`: `template.html`, `designer-brief.md`, `critic-prompt.md`, `recognition-prompt.md`, `brand-craft-prompt.md`.
