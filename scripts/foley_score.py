@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as d:
           "const {chromium}=r('playwright');const b=await chromium.launch();const p=await b.newPage({viewport:{width:96,height:96}});"
           "const [url,T,fps,out]=process.argv.slice(1);await p.goto(url);await p.waitForFunction(()=>typeof window.__setT==='function');"
           "const res=await p.evaluate(([T,fps])=>{if(!window.Score)return {sound:window.__sound||{}};Score.on=true;"
-          "for(let i=0;i<=Math.round(T*fps);i++){const t=i/fps;Score.frame(t);window.__setT(t)}return {score:Score.events(T,fps)}},[+T,+fps]);"
+          "for(let i=0;i<Math.round(T*fps);i++){const t=i/fps;Score.frame(t);window.__setT(t)}return {score:Score.events(T,fps)}},[+T,+fps]);"
           "fs.writeFileSync(out,JSON.stringify(res));await b.close();")
     m = __import__('re').match(r'^([^?#]*)(\?[^#]*)?(#.*)?$', a.page); url = 'file://' + os.path.abspath(m[1]) + ((m[2] + '&still') if m[2] else '?still') + (m[3] or '')
     probe = os.path.join(d, 'probe.json'); res = {}

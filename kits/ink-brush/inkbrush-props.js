@@ -16,6 +16,9 @@
 //   P.bauble(x,y,r,o)         cap (one short blunt stroke), hook (a fine curl); o.ball paints the ball as an enso
 //   P.heart(x,y,s,o)          two strokes from the dip to the point
 //   P.leaf(x,y,len,ang,o)     one boneless stroke that swells and tapers, plus a fine vein · P.clover(x,y,s,o)
+//   Lunar New Year: P.lantern(x,y,r,o) round palace lantern (ribs, caps, cord, tassel; o.rot sways it, o.body:false
+//   paints only ribs/caps/tassel over your own body) · P.tassel(x,y,len,o) · P.plum(pts,o) branch + 5-petal flowers
+//   · P.firecrackers(x,y,len,o) · P.coin(x,y,r,o) square hole · P.doufang(x,y,s,o) diamond-set 福 panel
 // Common options: p (0..1 draw-on: strokes land in painting order at brush speed), seed, tone, ink ('sumi'|'seal'),
 // water, dry, fade (multiplies tone and water, for cross-fades). Colours come from the instance palette (ink, seal).
 (function(){
@@ -151,6 +154,85 @@ function install(IB){
   P.clover=(x,y,s,o={})=>{const p=o.p??1,sd=o.seed??1;S([[x,y],[x+s*.08,y+s*.45],[x+s*.02,y+s*.9]],o,{p:bt(p,0,.25),w:2.2,start:'blunt',end:'taper',dry:.3,tone:o.tone??1,seed:sd+1,noPool:true});
     for(let i=0;i<(o.leaves??3);i++){const a=-Math.PI/2+(i-((o.leaves??3)-1)/2)*(Math.PI*2/(o.leaves??3)),lp=cl((p-.2-i*.2)/.4);
       if(lp>0)[-.33,.33].forEach((d,k)=>P.leaf(x,y,s*.5,a+d,Object.assign({},o,{p:lp,seed:sd*7+i*2+k,wide:.62,vein:false,bend:d>0?-.05:.05})))}};
+
+  // ---- LUNAR NEW YEAR pieces. Red is the seal-paste channel (o.ink 'seal'), so the lantern, tassel, crackers and
+  // panel take the instance's seal colour; ribs, caps, cords, branches and characters are sumi. Each piece obeys the
+  // mark rule (no stroke under .5 mark) and draws on with p in painting order at brush speed.
+  // o.rot (rad) swings a hanging piece about its hang point (lantern, tassel, firecrackers): a slow sway for a live hold.
+  const rotAbout=(cx,cy,a)=>{const c=Math.cos(a),s=Math.sin(a);return q=>{const dx=q[0]-cx,dy=q[1]-cy,r=[cx+c*dx-s*dy,cy+s*dx+c*dy];if(q.length>2)r.push(q[2]);return r}};
+  const T=(f,pts)=>pts.map(f);
+
+  // TASSEL hanging from (x,y), length len: a pressed knot, a binding band, then strands flicked downward. o.swing
+  // (rad) bends the strands with lag (the free ends trail), o.strands (default from the mark rule), o.ink ('seal').
+  P.tassel=(x,y,len,o={})=>{const p=o.p??1,sd=o.seed??1,ink=o.ink??'seal',f=rotAbout(x,y,o.rot??0),sw=o.swing??0,mk=MK(len),
+      n=o.strands??Math.max(3,Math.min(7,Math.round(len*.3/(.9*mk)))),wS=Math.max(.5*mk,len*.055);
+    const kp=bt(p,0,.2);if(kp>0)IB.dot(...f([x,y+len*.07]),Math.max(.6*mk,len*.085)*(.5+.5*kp),{tone:F(o),water:.5*F(o),ink,seed:sd});
+    const bp=bt(p,.15,.35);if(bp>0)S(T(f,[[x-len*.08,y+len*.2],[x+len*.08,y+len*.205]]),o,{p:bp,w:Math.max(.7*mk,len*.1),start:'blunt',end:'blunt',dry:.2,ink,water:.4,pressMin:.9,seed:sd+3,noPool:true});
+    for(let i=0;i<n;i++){const u=n>1?i/(n-1)-.5:0,a=.3+.6*i/n,pp=bt(p,a,a+.3);if(pp<=0)continue;const x0=x+u*len*.1,y0=y+len*.24,ex=x+u*len*.26+sw*len*.55,ey=y+len*(.96+.04*hash(sd+i))-Math.abs(sw)*len*.12;
+      S(T(f,[[x0,y0],[mix(x0,ex,.45)+sw*len*.08,mix(y0,ey,.5)],[ex,ey]]),o,{p:pp,w:wS*(.85+.3*hash(sd*5+i)),start:'blunt',end:'flick',dry:.3+.3*hash(sd*3+i),ink,water:.35,pressMin:.4,streak:.5,seed:sd*11+i,noPool:true})}};
+
+  // ROUND PALACE LANTERN centred (x,y), half-width r. Hangs on a cord of length o.cord (default .55r) from its hang
+  // point; o.rot sways it about that point. Painted as a painter would: a pale red wash, then the body in vertical
+  // red strokes between the ribs (each segment one stroke that swells with the lantern's width), sumi ribs along the
+  // meridians, the top and bottom caps as broad blunt bands, the cord, then the tassel.
+  // o.body:false skips the red body (paint ribs, caps, cord and tassel over a body you drew, e.g. a logo's circle).
+  // o.only: ['cord','body','ribs','caps','tassel'] paints just those (e.g. the body inside IB.trim(circle), the rest outside).
+  // o.ribs (default 5 inner ribs), o.squash (height / width, default .9), o.tassel (length; 0 = none).
+  // o.segW (<1 leaves paper between the red body segments so sumi ribs on it stay black: the shader lays seal paste over
+  // sumi, so ribs painted over red go brown; use with bodyWash:false), o.ribW (rib width x, default 1), o.ribDry, o.cap (cap size x, default 1; ~.5 on a logo dot so the circle stays a circle).
+  P.lantern=(x,y,r,o={})=>{const p=o.p??1,sd=o.seed??1,mk=MK(2*r),h=2*r*(o.squash??.9),top=y-h/2,bot=y+h/2,cord=o.cord??r*.55,hx=x,hy=top-r*.06-cord,f=rotAbout(hx,hy,o.rot??0);
+    const on=k=>!o.only||o.only.includes(k),cw=r*.42,v0=.5-Math.sqrt(Math.max(0,1-(cw/r)**2))/2,hw=v=>r*Math.sqrt(Math.max(0,1-(2*v-1)**2)),nr=o.ribs??5,body=o.body!==false;
+    const mer=(fr,w)=>{const pts=[];for(let i=0;i<=12;i++){const v=mix(v0,1-v0,i/12);pts.push([x+fr*hw(v),top+v*h,w?w(v):undefined].filter(q=>q!==undefined))}return T(f,pts)};
+    const cp=bt(p,0,.12);if(cp>0&&cord>0&&on('cord'))S(T(f,[[hx,hy],[hx,top-r*.05]]),o,{p:cp,w:.55*mk,start:'blunt',end:'blunt',dry:.25,water:.3,pressMin:.85,seed:sd+1,noPool:true});
+    if(body&&on('body')){const wp=bt(p,.06,.2);if(wp>0&&o.bodyWash!==false){const el=[];for(let i=0;i<40;i++){const a=i/40*Math.PI*2;el.push(f([x+Math.cos(a)*r*.96,y+Math.sin(a)*h*.47]))}IB.wash(el,{seed:sd+2,tone:.45*wp*F(o),water:.85*F(o),ink:'seal',amp:2})}
+      const segs=nr+1;for(let i=0;i<segs;i++){const f0=-1+2*i/segs,f1=-1+2*(i+1)/segs,fc=(f0+f1)/2,a=.12+.36*i/segs,pp=bt(p,a,a+.22);if(pp<=0)continue;
+        S(mer(fc,v=>Math.max(.5*mk,(f1-f0)*hw(v)*(o.segW??1.12)+(o.segW?0:2))),o,{p:pp,w:(f1-f0)*r*(o.segW??1.12),start:'blunt',end:'blunt',dry:o.dry??.28,ink:o.bodyInk??'seal',water:.45,tone:.95,pressMin:.85,streak:.35,seed:sd*7+i,noPool:true})}}
+    for(let i=0;i<nr;i++){const fr=-1+2*(i+1)/(nr+1),a=.5+.22*i/nr,pp=bt(p,a,a+.2);if(pp>0&&on('ribs'))S(mer(fr),o,{p:pp,w:Math.max(.6*mk,r*.07*(o.ribW??1)),start:'sharp',end:'taper',dry:o.ribDry??.45,tone:(o.ribTone??.85),water:.3,pressMin:.55,streak:.4,seed:sd*13+i,noPool:true})}
+    for(const[j,yy]of[[0,top+r*.02],[1,bot-r*.02]]){const pp=bt(p,.7+j*.06,.84+j*.06);if(pp>0&&on('caps'))S(T(f,[[x-cw*1.05*(o.cap??1),yy],[x,yy+(j?1:-1)*r*.015],[x+cw*1.05*(o.cap??1),yy]]),o,{p:pp,w:Math.max(1.1*mk*Math.min(1,o.cap??1),r*.26*(o.cap??1)),start:'blunt',end:'blunt',dry:.35,water:.35,pressMin:.9,seed:sd*17+j,noPool:true})}
+    const tl=o.tassel??r*1.15;if(tl>0&&on('tassel')){const b=f([x,bot+r*.08]);P.tassel(b[0],b[1],tl,Object.assign({},o,{p:cl((p-.84)/.16),seed:sd+29,rot:0,swing:o.swing??-(o.rot??0)*1.5}))}};
+
+  // PLUM BLOSSOM (梅): an old dry branch along pts, a twig or two, then five-petal flowers as boneless red dabs with a
+  // sumi heart, and buds. o.flowers (count, default from length), o.r (flower radius), o.w (branch width).
+  P.plum=(pts,o={})=>{const p=o.p??1,sd=o.seed??1,tr=track(pts),mk=MK(tr.len),bw=o.w??Math.max(1.4*mk,tr.len*.05),fr=o.r??Math.max(1.6*mk,tr.len*.07);
+    const bp=bt(p,0,.4);if(bp>0)S(pts,o,{p:bp,w:bw,start:'blunt',end:'flick',dry:o.dry??.62,water:.3,pressMin:.3,streak:.7,seed:sd,noPool:true});
+    const tw=[];for(let i=0;i<(o.twigs??2);i++){const u=.35+.35*i+(hash(sd+i)-.5)*.1,b=tr.at(u),t=tr.tan(u),d=i%2?1:-1,a=Math.atan2(t[1],t[0])+d*(.7+.2*hash(sd*3+i)),l=tr.len*(.28-.08*i);
+      const e=[b[0]+Math.cos(a)*l,b[1]+Math.sin(a)*l];tw.push(e);const pp=bt(p,.28+i*.08,.5+i*.08);if(pp>0)S([b,[mix(b[0],e[0],.5)+d*l*.06,mix(b[1],e[1],.5)],e],o,{p:pp,w:bw*.5,start:'blunt',end:'taper',dry:.55,water:.3,pressMin:.35,seed:sd*5+i,noPool:true})}
+    const n=o.flowers??Math.max(2,Math.round(tr.len/(fr*3.2))),pos=[];for(let i=0;i<n;i++){const u=.18+.78*i/Math.max(1,n-1),b=tr.at(u),t=tr.tan(u),d=i%2?1:-1;pos.push([b[0]-t[1]*bw*.6*d,b[1]+t[0]*bw*.6*d,fr*(.85+.3*hash(sd*7+i))])}
+    tw.forEach(e=>pos.push([e[0],e[1],fr*.8]));
+    pos.forEach((q,i)=>{const fp=cl((p-.45-.45*i/pos.length)/.18);if(fp<=0)return;const rr=q[2],a0=hash(sd*11+i)*6.28;
+      if(i%4===3){IB.dot(q[0],q[1],rr*.42*fp,{tone:F(o),water:.5*F(o),ink:'seal',seed:sd*13+i});return}   // a bud
+      for(let k=0;k<5;k++){if(fp<k/5)break;const a=a0+k*Math.PI*2/5;IB.dot(q[0]+Math.cos(a)*rr*.52,q[1]+Math.sin(a)*rr*.52,rr*.46,{tone:.92*F(o),water:.55*F(o),ink:o.petalInk??'seal',seed:sd*17+i*5+k,squash:.95})}
+      if(fp>.85){IB.dot(q[0],q[1],Math.max(.3*mk,rr*.2),{tone:F(o),water:.3*F(o),seed:sd*19+i});
+        for(let k=0;k<3;k++){const a=a0+.6+k*2.1;S([[q[0],q[1]],[q[0]+Math.cos(a)*rr*.62,q[1]+Math.sin(a)*rr*.62]],o,{w:.5*mk,start:'blunt',end:'flick',dry:.3,water:.25,pressMin:.4,seed:sd*23+i*3+k,noPool:true})}}})};
+
+  // FIRECRACKER STRING (鞭炮) hanging from (x,y), length len: a sumi cord, then crackers paired left/right down it, each
+  // one short blunt red stroke (a paper cylinder) with a sumi end cap. o.size (cracker length), o.rot (sway).
+  P.firecrackers=(x,y,len,o={})=>{const p=o.p??1,sd=o.seed??1,f=rotAbout(x,y,o.rot??0),mk=MK(len),cl_=o.size??Math.max(2.8*mk,len*.15),cw=Math.max(1.1*mk,cl_*.38),n=Math.max(2,Math.floor(len*.86/(cw*1.15)));
+    const cp=bt(p,0,.25);if(cp>0)S(T(f,[[x,y],[x+len*.01,y+len*.5],[x,y+len]]),o,{p:cp,w:.6*mk,start:'blunt',end:'taper',dry:.3,water:.3,pressMin:.8,seed:sd,noPool:true});
+    for(let i=0;i<n;i++){const d=i%2?1:-1,yy=y+len*.08+i*(len*.86/n),a=Math.PI/2-d*(.72+.12*hash(sd+i)),ix=x+d*cw*.15,ex=ix+Math.cos(a)*cl_,ey=yy+Math.sin(a)*cl_,s0=.2+.7*i/n,pp=bt(p,s0,s0+.18);if(pp<=0)continue;
+      const dx=(ex-ix),dy=(ey-yy),L=Math.hypot(dx,dy);S(T(f,[[ix,yy],[ex,ey]]),o,{p:pp,w:cw,start:'blunt',end:'blunt',dry:.3+.2*hash(sd*3+i),ink:'seal',water:.4,tone:.95,pressMin:.92,streak:.45,seed:sd*7+i,noPool:true});
+      if(pp>.95){const c=f([ex-dx/L*cw*.12,ey-dy/L*cw*.12]);S([[c[0]-dy/L*cw*.45,c[1]+dx/L*cw*.45],[c[0]+dy/L*cw*.45,c[1]-dx/L*cw*.45]],o,{w:Math.max(.5*mk,cw*.28),start:'blunt',end:'blunt',dry:.2,water:.3,pressMin:.9,seed:sd*11+i,noPool:true})}}};
+
+  // COIN (round, square hole): a pale wash disc, the rim as one closed stroke, the square hole's rim in four strokes,
+  // then the hole lifted back to paper. o.ink ('sumi' | 'seal').
+  P.coin=(x,y,r,o={})=>{const p=o.p??1,sd=o.seed??1,mk=MK(2*r),ink=o.ink,a=r*.3;
+    const wp=bt(p,0,.2);if(wp>0){const el=[];for(let i=0;i<36;i++){const t=i/36*Math.PI*2;el.push([x+Math.cos(t)*r,y+Math.sin(t)*r])}IB.wash(el,{seed:sd,tone:.38*wp*F(o),water:.8*F(o),ink,amp:1.2})}
+    const rp=bt(p,.12,.6);if(rp>0)IB.enso(x,y,r*.92,{p:rp,seed:sd+3,w:Math.max(.8*mk,r*.17),a0:-2.1,sweep:6.6,dry:.45,tone:F(o),water:.35*F(o),ink,drift:0});
+    const sq=[[x-a,y-a],[x+a,y-a],[x+a,y+a],[x-a,y+a]];for(let i=0;i<4;i++){const pp=bt(p,.6+i*.08,.72+i*.08);if(pp>0)S([sq[i],sq[(i+1)%4]],o,{p:pp,w:Math.max(.55*mk,r*.12),start:'blunt',end:'blunt',dry:.3,water:.3,ink,pressMin:.85,seed:sd*5+i,noPool:true})}
+    const lp=cl((p-.9)/.1);if(lp>0)IB.lift(g=>{g.beginPath();g.rect(x-a*.78,y-a*.78,a*1.56,a*1.56);g.fill()},lp)};
+
+  // 福 PANEL (doufang 斗方): a square of red paper set on its point, laid as a wash plus three broad side-loaded red
+  // strokes, then a written character in sumi (o.text, default 福; o.upsideDown: 福倒 = luck has arrived). s = side.
+  // The character is set from a CJK serif (o.font) and roughened by the soak pass; it is not brushed stroke by stroke.
+  P.doufang=(x,y,s,o={})=>{const p=o.p??1,sd=o.seed??1,d=s/Math.SQRT2,mk=MK(s*1.4),D=[[x,y-d],[x+d,y],[x,y+d],[x-d,y]],ink=o.paperInk??'seal';
+    const wp=bt(p,0,.2);if(wp>0)IB.wash(D,{seed:sd,tone:.55*wp*F(o),water:.8*F(o),ink,amp:1.4});
+    const strokes=[[D[3],D[0],1],[D[2],D[1],-1],[[mix(D[3][0],D[2][0],.5),mix(D[3][1],D[2][1],.5)],[mix(D[0][0],D[1][0],.5),mix(D[0][1],D[1][1],.5)],0]];
+    strokes.forEach(([a,b,sd2],i)=>{const pp=bt(p,.1+i*.14,.32+i*.14);if(pp>0)S([a,b],o,{p:pp,w:s*(sd2?.42:.5),side:sd2,start:'blunt',end:'blunt',dry:.3,ink,water:.45,tone:.95,pressMin:.9,streak:.35,seed:sd*3+i,noPool:true})});
+    const gp=cl((p-.58)/.4);if(gp>0)IB.raw((g,col)=>{g.translate(x,y);if(o.upsideDown)g.rotate(Math.PI);g.beginPath();g.rect(-s*.5,-s*.5,s,s*gp*1.05);g.clip();
+      const font=`900 ${s*(o.glyph??.62)}px ${o.font??'"Noto Serif CJK SC","Noto Serif CJK JP",serif'}`;g.font=font;g.textAlign='center';g.textBaseline='middle';
+      // the red paste is composited over the ink, so the character's ground is cleared of paste first (written on top)
+      g.globalCompositeOperation='destination-out';g.fillStyle='#fff';g.fillText(o.text??'福',0,s*.03);g.globalCompositeOperation='destination-over';g.fillStyle='#000';g.fillRect(-s,-s,2*s,2*s);g.globalCompositeOperation='lighter';
+      g.fillStyle=col((o.tone??1)*F(o),.35*F(o));g.font=`900 ${s*(o.glyph??.62)}px ${o.font??'"Noto Serif CJK SC","Noto Serif CJK JP",serif'}`;g.textAlign='center';g.textBaseline='middle';g.fillText(o.text??'福',0,s*.03)})};
 
   IB.props=P;return IB}
 const base=window.InkBrush;

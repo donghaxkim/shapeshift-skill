@@ -82,10 +82,25 @@ P.snow(box,{count, r, t, fall, avoid})    // spatter lifted out of the ink in 3 
 P.drift(pts)                              // a wet grey stroke whose firm belly is the drift edge
 P.cord(a,b) · P.ribbon(pts) · P.bow(x,y,s) · P.bauble(x,y,r,{ball:true})
 P.heart(x,y,s) · P.leaf(x,y,len,ang) · P.clover(x,y,s)
+P.lantern · P.tassel · P.plum · P.firecrackers · P.coin · P.doufang   // Lunar New Year, below
 ```
 **How they draw on:** `p` runs the strokes in painting order at brush speed (`brushT`): stem before needles, trunk then tiers from the top, one leaf half then the other, star petals round the centre, dabs one by one. Lifts come last (snow caps at p > .82, highlights when the dab lands, spatter in three bursts). Use `fade` (0..1) to take a piece back out with the rest of the ink. `props.html` shows all pieces on one sheet with a progress sweep (`__setT`, `?still`, hold at t = 6); `props.png` is the 1080 still.
+**Lunar New Year pieces** (`props.html?set=lny`, `props-lny.png`; 160 px check on the sheet: legibility 0.69, texture 0.095 PASS):
+```js
+P.lantern(x,y,r,{rot, swing, cord, tassel, ribs:5, squash:.9, only:['cord','body','ribs','caps','tassel'], body:false})
+P.tassel(x,y,len,{swing, strands, ink:'seal'})            // knot dab, binding band, strands flicked down; swing bends them with lag
+P.plum(pts,{flowers, r, w, twigs:2})                       // dry old branch, twigs, 5-petal boneless red dabs with a sumi heart, buds
+P.firecrackers(x,y,len,{size, rot})                        // sumi cord, red paper cylinders angled down in pairs, sumi end caps
+P.coin(x,y,r,{ink})                                        // wash disc, rim in one closed stroke, square rim in 4 strokes, hole lifted
+P.doufang(x,y,s,{text:'福', upsideDown, glyph:.62, font})  // diamond-set red square (wash + 3 side-loaded strokes), character in sumi
+```
+- Painting order (`p`): lantern = cord → pale red wash → body segments between the ribs (each one stroke whose width follows the lantern's girth) → sumi ribs on the meridians → top and bottom caps → tassel. Plum = branch → twigs → flowers petal by petal → hearts and stamens. Crackers top to bottom.
+- **A hanging piece sways**: `rot` turns it about its hang point and `swing` trails the tassel; drive both from `sin(t)` for a live hold (a long cord and ±0.01 rad keeps a logo circle where it was).
+- **On a logo**: when the mark has a circle, paint the lantern's `only:['body','ribs']` inside `IB.trim(circle.path, ~1.2, …)` (the silhouette stays exact) and `only:['cord','caps','tassel']` outside it. To keep the dot in brand ink (brand_check), paint its edge first as a thick sumi ring (`IB.enso`, w ≈ .34 r), then the lantern at ~.84 r with `segW:.78, bodyWash:false, ribW:2.2` (paper between red segments so the sumi ribs stay black: the shader lays seal paste over sumi) and `cap:.5`; keep `rot` ≤ .006 so the circle does not move, and put the hold's swing on a pendant (`P.doufang` + `P.tassel`) instead. Mind Robotics LNY: covered .29 → .13.
+- The 福 is set from a CJK serif and roughened by the soak pass, not brushed stroke by stroke (there is no brush-script CJK font here); the red paste is cleared under it first, because the shader lays seal paste over sumi. This uses one new core hook, **`IB.raw(fn)`** (draw on the current layer with the ink-map colour `col(ink,water,ch)`), meant for written characters only.
+
 **Limits:** red is the seal-paste channel, so berries/stars/bows print with a slightly patchy paste texture; there is no third colour (no gold). Lifts inside `IB.trim` only take off ink painted in that trim layer.
 
 ## Files
-`inkbrush.js` (the kit), `inkbrush-props.js` + `props.html` / `props.png` (occasion pieces), `demo-vercel.html` (6 s loop, `__setT`, `?still`; hold frame t = 4.4), `demo-logo.html` and `test-{mercury,exa,whop}.html` (any logo), `hero.png`, `sheet.png` (t = 0, .9, 1.4, 1.9, 2.4, 2.9, 3.4, 3.8, 4.4, 5.4), `compare.png` (hero beside Sengai, Jakugon and Hakuin details), `test-{mercury,exa,whop}.png` and `tests.png` (flat above, painted below), `refs/` (Met Open Access, see `refs/SOURCES.md`).
+`inkbrush.js` (the kit), `inkbrush-props.js` + `props.html` / `props.png` (occasion pieces; `props.html?set=lny` / `props-lny.png` for Lunar New Year), `demo-vercel.html` (6 s loop, `__setT`, `?still`; hold frame t = 4.4), `demo-logo.html` and `test-{mercury,exa,whop}.html` (any logo), `hero.png`, `sheet.png` (t = 0, .9, 1.4, 1.9, 2.4, 2.9, 3.4, 3.8, 4.4, 5.4), `compare.png` (hero beside Sengai, Jakugon and Hakuin details), `test-{mercury,exa,whop}.png` and `tests.png` (flat above, painted below), `refs/` (Met Open Access, see `refs/SOURCES.md`).
 No third-party code is used. p5.brush was not used. The bristle model and shader are original.

@@ -22,8 +22,19 @@ const cells=[ // [label, draw(p)]  cell centres on a 4×3 grid of 125×160 cells
  ['heart',p=>P.heart(187,410,72,{p,seed:27})],
  ['leaf',p=>{P.leaf(268,455,92,-0.85,{p,seed:29});P.leaf(285,458,58,-2.0,{p:cl((p-.3)/.7),seed:31,tone:.55})}],
  ['clover',p=>P.clover(437,395,62,{p,seed:33})]];
+// ?set=lny: the Lunar New Year pieces on their own sheet (3×2 cells of ~166×230: at 12 per sheet they'd be under the
+// 72-unit size the mark rule asks for)
+const LNY=[
+ ['lantern · tassel',p=>P.lantern(83,118,52,{p,seed:41,rot:.04})],
+ ['plum blossom',p=>P.plum([[188,205],[230,160],[262,128],[312,96]],{p,seed:43})],
+ ['firecrackers',p=>P.firecrackers(417,30,190,{p,seed:45})],
+ ['coin',p=>P.coin(83,350,58,{p,seed:47})],
+ ['福 panel (doufang)',p=>P.doufang(250,350,104,{p,seed:49})],
+ ['tassel',p=>P.tassel(417,280,150,{p,seed:51,swing:.15})]];
+const LAB=[[83,240],[250,240],[417,240],[83,480],[250,480],[417,480]];
+if(/set=lny/.test(location.search)){cells.length=0;cells.push(...LNY)}
 const lab=[[62,190],[187,190],[312,190],[437,190],[62,345],[187,345],[312,345],[437,345],[62,485],[187,485],[312,485],[437,485]];
-cells.forEach((c,i)=>{const d=document.createElement('div');d.className='l';d.textContent=c[0];d.style.left=lab[i][0]/5+'%';d.style.top=lab[i][1]/5+'%';document.getElementById('w').appendChild(d)});
+const LB=/set=lny/.test(location.search)?LAB:lab;cells.forEach((c,i)=>{const d=document.createElement('div');d.className='l';d.textContent=c[0];d.style.left=LB[i][0]/5+'%';d.style.top=LB[i][1]/5+'%';document.getElementById('w').appendChild(d)});
 function draw(t){t=((t%T)+T)%T;const out=1-cl((t-7.2)/.6);IB.begin();
   cells.forEach((c,i)=>{const p=cl((t-.3-i*.28)/1.5);if(p>0&&out>0)c[1](p*(out>0?1:0))});
   IB.soak(t,{k:out,soak:.3+.7*cl((t-1)/4),reach:.55})}

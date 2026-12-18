@@ -144,6 +144,9 @@ window.InkBrush=function(canvas,opts={}){
   // Snow in sumi-e is the paper left bare, so lifts only show where there is ink or wash under them.
   IB.lift=(draw,amt=1)=>{if(amt<=0)return;g.save();g.globalCompositeOperation='destination-out';g.fillStyle=g.strokeStyle=`rgba(255,255,255,${cl(amt)})`;draw(g);
     g.globalCompositeOperation='destination-over';g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore()};
+  // RAW (for props): IB.raw(fn) calls fn(g, col) on the current layer (inside trim too), additive; col(ink,water,ch) is the
+  // ink-map colour. Use only for marks the stroke model can't make (a written character's body), never for fills.
+  IB.raw=fn=>{g.save();fn(g,col);g.restore()};
   IB.flat=(s,ink=1,water=0,ch)=>{g.fillStyle=col(ink,water,ch);g.fill(toPath(s),'evenodd')};
   // hand-cut polygon: each edge walked in 1.5-unit steps, offset by 1/f noise (±amp units)
   IB.rough=(pts,amp=.8,seed=1)=>{const out=[],n=pts.length;for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L,m=Math.ceil(L/1.5);

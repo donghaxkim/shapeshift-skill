@@ -17,7 +17,7 @@
 // own timing, speed (progress rate x length) and place. Positions are 0..1 of the frame (500-unit space / 500).
 (function () {
   const S = window.Score = { on: false, t: 0, rec: {}, taps: [], procs: [], spans: { motion: [], quiet: [], process: [] }, count: {} };
-  const TAP = /seal|stamp|^dot|stitch|snip|pixel/i;   // by name only for true one-hit marks; otherwise by duration (< 60 ms)
+  const TAP = /seal|stamp|stitch|snip/i;   // by name only for true one-hit marks; otherwise by duration (< 60 ms)
   S.frame = t => { S.t = t; S.count = {}; };
   S.mark = (id, p, o = {}) => {
     if (!S.on || p == null) return;
@@ -45,9 +45,9 @@
     Object.keys(obj).forEach(name => {
       const f = obj[name]; if (typeof f !== 'function' || (opt.only && !opt.only.includes(name))) return;
       obj[name] = function (...args) {
-        if (S.on && !S.depth) {
-          const o = args.find(a => a && typeof a === 'object' && !Array.isArray(a) && ('progress' in a || 'p' in a || 'grow' in a));
-          if (o) {
+        const o = S.on ? args.find(a => a && typeof a === 'object' && !Array.isArray(a) && ('progress' in a || 'p' in a || 'grow' in a)) : null;
+        if (o && !S.depth) {
+          {
             // a stable name: the piece's own id or seed, else where it is drawn (call order shifts when a call is skipped)
             const p = o.progress ?? o.p ?? o.grow, w = where(args);
             const key = o.id ?? o.seed ?? `${Math.round(w.x * 50)},${Math.round(w.y * 50)}`;
@@ -55,6 +55,7 @@
             S.mark(`${name}#${key}${k > 1 ? '.' + k : ''}`, p, { ...w, kind: opt.kind?.[name] || (TAP.test(name) ? 'tap' : 'stroke') });
           }
         }
+        if (!o) return f.apply(this, args);       // wrappers without progress (trim, clip, begin) don't hide what's inside them
         S.depth = (S.depth || 0) + 1;            // a piece drawing its sub-pieces counts once
         try { return f.apply(this, args); } finally { S.depth--; }
       };
