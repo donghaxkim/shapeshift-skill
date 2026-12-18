@@ -1,0 +1,24 @@
+<!doctype html><html><meta charset="utf-8"><title>Block print kit · Vercel</title>
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
+<canvas id="c"></canvas><script src="blockprint.js"></script><script>
+// Kit test: the Vercel triangle carved as a block and printed. 0–0.6 s flat logo, ink presses in, the gouge carves
+// a pyramid's faces with tone, a second block (warm grey) prints the lit face, then it all lifts back to the flat logo.
+const T=6,C=document.getElementById('c'),BP=BlockPrint(C,{paper:'#f2ede3',inks:{key:'#141315',a:'#b9b2a6',b:'#dc3321',c:'#4f8066'}});
+const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b,c,d)=>ss((t-a)/(b-a))*(1-ss((t-c)/(d-c)));
+const H=300*Math.sqrt(3)/2,cx=250,cy=268,A=[cx,cy-2*H/3],B=[cx+150,cy+H/3],D=[cx-150,cy+H/3],O=[cx,cy+H/3-H*0.34];
+function draw(t){t=((t%T)+T)%T;const k=win(t,.55,1.1,5.1,5.7),carve=win(t,1.0,2.4,4.5,5.3),warm=win(t,1.8,2.6,4.3,5.0);
+  BP.begin('paper');BP.fill([A,B,D],'key');
+  if(carve>0){
+    // three faces of a pyramid seen from above-front, each carved with its own grain and tone
+    const faces=[[A,B,O,-.95,u=>.82,3],[A,O,D,1.05,u=>.5,7],[D,O,B,.06,u=>.35,11]];
+    for(const[p,q,r,ang,tn,sd]of faces){const pts=[p,q,r];if(warm>0&&sd===11)BP.fill(pts,'a');
+      BP.carve(pts,{angle:ang,spacing:4.6,len:[10,30],tone:(x,y)=>1-(1-tn())*carve,seed:sd,ink:'paper'})}
+    // ridges: thin white cuts along the edges where faces meet
+    for(const[p,q]of[[A,O],[O,B],[O,D]]){const n=6;for(let i=0;i<n;i++){const u0=(i+.1)/n,u1=(i+.9)/n;BP.cut(p[0]+(q[0]-p[0])*u0,p[1]+(q[1]-p[1])*u0,p[0]+(q[0]-p[0])*u1,p[1]+(q[1]-p[1])*u1,1.3*carve,'paper',(BP.hash(i+sd0)-.5))}}
+  }
+  BP.press(t,{k});}
+const sd0=3;let now=0;window.__setT=t=>{now=t;draw(t)};
+function size(){BP.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(Math.floor((n-t0)/1000*24)/24);requestAnimationFrame(f)})}
+</script></html>

@@ -57,6 +57,9 @@ Keep a task list. Spend the time on ideas and craft, not on rendering. Steps mar
 
 ## Rendering
 
+**Use a style kit when one fits** (`kits/`): tested mark sets plus a process pass that make a style look genuinely made. Read the kit's README and draw the idea with its marks; don't rebuild the style from scratch. Kits so far: `kits/block-print` (woodblock / linocut). For a style without a kit, build it the same way: the style's real marks as drawing primitives, then one process pass (press, paper, thread) over everything, never filters on top of vector shapes.
+
+
 Choose the style from the shape, references and brand, then the renderer from the style:
 - **SVG + filters / canvas** for cut paper, sketch, ink, paint, print, felt, enamel: layered shapes with real shadows, paper grain, variable-width strokes, edge roughness.
 - **WebGL shaders** for print presses, glass, neon, liquid, light; **three.js** for clay, ceramic, glass objects and isometric 3D.
@@ -84,4 +87,5 @@ Recipes are in `references/styles.md`. Deliver code where the style allows, and 
 - `references/occasion-cues.md`: what makes each occasion recognisable.
 - `references/spec.md`, `references/banned.md` (including the classic-look fallbacks), `references/motion-craft.md`, `references/premium.md`, `references/sound.md`, `references/review.md` (who approves, the gates).
 - `scripts/`: `shoot.mjs`, `check_loop.py`, `gate_sheets.py`, `tile.py`, `sound_kit.py`, `make_video.py`.
+- `kits/`: ready style kits (each a JS module, README and demo).
 - `assets/`: `template.html`, `designer-brief.md`, `critic-prompt.md`, `recognition-prompt.md`, `brand-craft-prompt.md`.
