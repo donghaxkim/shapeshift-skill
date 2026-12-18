@@ -56,11 +56,20 @@ const circ=(x,y,r)=>{const p=new Path2D();p.moveTo(x+r,y);p.arc(x,y,r,0,Math.PI*
 
 Riso.props=function(R){
   const g=n=>R.ctx(n);
+  // Mark rule (kits/README.md "Marks that hold at thumbnail"): mark(S) = bold × max(500/84, S/16) units. In riso the
+  // marks are plate marks: the misregistration sliver (≥ .45 mark), every band, rib, vein, needle and paper knockout
+  // (≥ .4 mark wide at its widest, tapers kept), needle spacing (≥ .9 mark). The halftone cell is the sheet's, set at
+  // print: R.print(t,{cell:Pr.cell()}) = 1.15 mark (≈7 units), so the dots and lines stay dots and lines at a 160 px
+  // thumbnail. bold 0 = the old fine plates (cell 5).
+  const BO={bold:1},MK=(S=0)=>BO.bold*Math.max(6,S/16);
+  // the sheet's halftone cell for the mark rule: pass it to R.print(t,{cell:Pr.cell()}) on a sheet that carries pieces
+  const cellOf=()=>Math.max(5,1.15*MK());
+  const bandB=(pts,w)=>{const w0=Math.max(1e-3,w(0),w(.5)),k=Math.max(1,.4*MK()/w0);return band(pts,u=>w(u)*k)};
   // the drum front for progress p across box: everything above a ragged line is printed
   const front=(box,p,seed)=>{const[x0,y0,x1,y1]=box,y=y0-10+(y1-y0+24)*p;const r=rng(seed*7+3),pts=[[x0-30,-50]];
     for(let x=x0-30;x<=x1+30;x+=3)pts.push([x,y+(r()-.5)*5+Math.sin(x*.09+seed)*2.2]);pts.push([x1+30,-50]);return{clip:poly(new Path2D(),pts),y}};
   const slideOf=(p,seed)=>{const e=(1-ss(p))**2;return[e*(hash(seed+1)-.5)*16,e*(6+hash(seed+2)*6)]};
-  const misOf=o=>o.mis||[(hash((o.seed||1)*3.1)>.5?1:-1)*(1.6+hash((o.seed||1)*5.7)),-(1.2+hash((o.seed||1)*9.3)*1.2)];
+  const misOf=o=>{if(o.mis)return o.mis;const k=Math.max(1,.45*MK()/1.6);return[(hash((o.seed||1)*3.1)>.5?1:-1)*(1.6+hash((o.seed||1)*5.7))*k,-(1.2+hash((o.seed||1)*9.3)*1.2)*k]};
   // put one shape on one plate, honouring progress (feed + starve + slide) — nonzero fill so overlapping parts add
   function put(P,plate,o,box,d=1,scr,dx=0,dy=0,rule='nonzero'){if(!plate)return;const p=o.progress??1;if(p<=0)return;
     const G=g(plate);const[sx,sy]=p<1?slideOf(p,o.seed||1):[0,0];const Q=shift(P,dx+sx,dy+sy);
@@ -84,15 +93,15 @@ Riso.props=function(R){
   const grow=(b,e)=>[b[0]-e,b[1]-e,b[2]+e,b[3]+e];
 
   // ---------- fir ----------
-  function needles(pts,o,r,len,lean,side){const P=new Path2D(),S=new Path2D();const{out}=walk(pts,o.gap??2.6);
+  function needles(pts,o,r,len,lean,side){const P=new Path2D(),S=new Path2D();const{out}=walk(pts,Math.max(o.gap??2.6,.9*MK()));
     out.forEach((q,i)=>{if(q.u<.04)return;const f=(1-.55*q.u)*(.75+.5*r());for(const s of side){
       const a=(lean+(r()-.5)*.35),dx=q.t[0]*Math.cos(a)+q.n[0]*Math.sin(a)*s,dy=q.t[1]*Math.cos(a)+q.n[1]*Math.sin(a)*s,l=len*f,
-        bw=1.05,tip=[q.p[0]+dx*l,q.p[1]+dy*l],nx=-dy,ny=dx;
+        bw=Math.max(1.05,.3*MK()),tip=[q.p[0]+dx*l,q.p[1]+dy*l],nx=-dy,ny=dx;
       const N=poly(new Path2D(),[[q.p[0]+nx*bw,q.p[1]+ny*bw],tip,[q.p[0]-nx*bw,q.p[1]-ny*bw]]);P.addPath(N);
       if((s>0)===(q.n[1]>0))S.addPath(N)}});   // shade: the needles hanging on the lower side
     const tip=pts[pts.length-1];return{P,S,box:grow(boxOf(pts),len+4)}}
-  function fir(pts,o={}){const r=rng(o.seed||1),len=o.needle??13,w=o.w??3;const body=new Path2D(),shade=new Path2D();
-    const add=(pp,l,ww)=>{body.addPath(band(pp,u=>ww*(1-.6*u)));const n=needles(pp,o,r,l,.95,[1,-1]);body.addPath(n.P);shade.addPath(n.S)};
+  function fir(pts,o={}){const r=rng(o.seed||1),len=Math.max(o.needle??13,2.2*MK()),w=o.w??3;const body=new Path2D(),shade=new Path2D();
+    const add=(pp,l,ww)=>{body.addPath(bandB(pp,u=>ww*(1-.6*u)));const n=needles(pp,o,r,l,.95,[1,-1]);body.addPath(n.P);shade.addPath(n.S)};
     add(pts,len,w);
     if(o.shoots!==false){const{out}=walk(pts,2);[.28,.5,.7].forEach((u,i)=>{const q=out[Math.floor(u*(out.length-1))],s=i%2?1:-1,a=.62*s;
       const dx=q.t[0]*Math.cos(a)+q.n[0]*Math.sin(a)*1,dy=q.t[1]*Math.cos(a)+q.n[1]*Math.sin(a)*1,L=walk(pts,50).T*(.34-.08*i);
@@ -105,7 +114,7 @@ Riso.props=function(R){
       const Q=poly(new Path2D(),[[x,yT],[x+hw*.98,yB+h*.01],...pts.slice(1),[x-hw*.98,yB+h*.01]]);P.addPath(Q);
       S.addPath(poly(new Path2D(),[[x+1,yT+3],[x+hw,yB],[x+2,yB-h*.03]]));
       if(o.snow){const sp=[];for(let k=0;k<=10;k++){const u=k/10,xx=x-hw*.62+hw*1.24*u;sp.push([xx,yT+(yB-yT)*(.55+.35*Math.abs(u-.5))+Math.sin(u*9+i)*1.6])}
-        snow.addPath(band(sp,u=>2.2+1.6*Math.sin(u*Math.PI)))}});
+        snow.addPath(bandB(sp,u=>2.2+1.6*Math.sin(u*Math.PI)))}});
     const trunk=poly(new Path2D(),[[x-h*.05,yb-h*.13],[x+h*.05,yb-h*.13],[x+h*.055,yb],[x-h*.055,yb]]);
     const box=[x-w/2-4,yb-h-6,x+w/2+4,yb+4];
     piece(P,o,box,{shade:S,paper:o.snow?snow:null});
@@ -119,10 +128,10 @@ Riso.props=function(R){
     return poly(new Path2D(),P)}
   function holly(x,y,s,ang,o={}){const r=rng(o.seed||3);let P=hollyLocal(s,r);const fl=o.flip?-1:1;
     const M=new DOMMatrix().translate(x,y).rotate(ang*180/Math.PI).scale(1,fl);const body=new Path2D();body.addPath(P,M);
-    body.addPath(band([[x,y],[x-Math.cos(ang)*s*.12,y-Math.sin(ang)*s*.12]],()=>2.4));
+    body.addPath(bandB([[x,y],[x-Math.cos(ang)*s*.12,y-Math.sin(ang)*s*.12]],()=>2.4));
     const half=new Path2D();half.addPath(poly(new Path2D(),[[0,0],[s,0],[s*.9,s*.4],[s*.1,s*.4]]),M);
     const sh=new Path2D();{const c=document.createElement('canvas');}  // shade = leaf ∩ lower half: draw leaf then knock upper half later
-    const rib=new Path2D();rib.addPath(band([[s*.05,0],[s*.55,s*.012],[s*.92,0]],u=>1.7*(1-u*.7)),M);
+    const rib=new Path2D();rib.addPath(bandB([[s*.05,0],[s*.55,s*.012],[s*.92,0]],u=>1.7*(1-u*.7)),M);
     const box=grow(boxOf([[x,y],[x+Math.cos(ang)*s,y+Math.sin(ang)*s]]),s*.4);
     const m=misOf(o);knock(body,o.knock,o,box,o.choke??1);put(body,o.ink,o,box,o.d??1,o.screen,m[0],m[1]);
     if(o.shade){const G=g(o.shade);G.save();G.clip(shift(body,m[0]+2.4,m[1]+2),'nonzero');put(half,o.shade,o,box,o.shadeD??.5,'line',m[0]+2.4,m[1]+2);G.restore()}
@@ -182,16 +191,16 @@ Riso.props=function(R){
 
   // ---------- cord, ribbon, bow, cap ----------
   function cord(a,b,o={}){const sag=o.sag??18,w=o.w??3.4,c=[(a[0]+b[0])/2,(a[1]+b[1])/2+sag*2];const pts=quad(a,c,b,30);
-    const body=band(pts,()=>w);const tick=new Path2D();const{out}=walk(pts,o.twist??4.2);
+    const body=bandB(pts,()=>w);const tick=new Path2D();const{out}=walk(pts,o.twist??4.2);
     out.slice(1,-1).forEach(q=>{const d=[q.t[0]*.7+q.n[0]*.7,q.t[1]*.7+q.n[1]*.7];poly(tick,[[q.p[0]-d[0]*w*.5,q.p[1]-d[1]*w*.5],[q.p[0]+d[0]*w*.5+q.t[0]*.9,q.p[1]+d[1]*w*.5+q.t[1]*.9],[q.p[0]+d[0]*w*.5+q.t[0]*1.6,q.p[1]+d[1]*w*.5+q.t[1]*1.6]])});
     piece(body,o,grow(boxOf(pts),w+4),{paper:w>1.8?tick:null});return body}
-  function ribbon(pts,o={}){const w=o.w??14,body=band(pts,()=>w),stripe=band(pts,()=>w*.34),edge=new Path2D();
-    edge.addPath(band(pts.map(p=>p),()=>w*.6));
+  function ribbon(pts,o={}){const w=o.w??14,body=bandB(pts,()=>w),stripe=bandB(pts,()=>w*.34),edge=new Path2D();
+    edge.addPath(bandB(pts.map(p=>p),()=>w*.6));
     piece(body,o,grow(boxOf(pts),w),{shade:stripe});return body}
   function bow(x,y,s,o={}){const body=new Path2D(),crease=new Path2D(),sh=new Path2D();
     for(const sd of[-1,1]){const L=[[x,y],0,[x+sd*s*.92,y-s*.5],[x+sd*s*1.02,y+s*.12]];
       poly(body,[...quad(L[0],[x+sd*s*.35,y-s*.72],L[2],12),...quad(L[2],[x+sd*s*1.3,y-s*.22],L[3],10).slice(1),...quad(L[3],[x+sd*s*.5,y+s*.38],L[0],12).slice(1)]);
-      crease.addPath(band(quad([x+sd*s*.12,y-s*.02],[x+sd*s*.5,y-s*.18],[x+sd*s*.82,y-s*.16],12),u=>1.6*(1-u)));
+      crease.addPath(bandB(quad([x+sd*s*.12,y-s*.02],[x+sd*s*.5,y-s*.18],[x+sd*s*.82,y-s*.16],12),u=>1.6*(1-u)));
       poly(sh,[...quad([x,y],[x+sd*s*.5,y+s*.3],[x+sd*s*.98,y+s*.05],10),[x+sd*s*.6,y+s*.14]]);
       const tp=[[x+sd*s*.08,y+s*.08],[x+sd*s*.3,y+s*.7],[x+sd*s*.48,y+s*1.05]];
       poly(body,[[tp[0][0]-sd*s*.06,tp[0][1]],[tp[2][0]-sd*s*.14,tp[2][1]],[tp[2][0]-sd*s*.02,tp[2][1]-s*.09],[tp[2][0]+sd*s*.1,tp[2][1]+s*.02],[tp[0][0]+sd*s*.14,tp[0][1]]])}
@@ -200,9 +209,9 @@ Riso.props=function(R){
     if(o.shade){const m=misOf(o);put(knot,o.shade,o,box,.7,'dot',m[0]+1.5,m[1]+1.5)}return body}
   function cap(x,y,s,o={}){const body=new Path2D(),gr=new Path2D(),w=s,h=s*.42;
     poly(body,[[x-w/2,y-h*.1],[x+w/2,y-h*.1],[x+w*.47,y+h*.9],[x-w*.47,y+h*.9]]);
-    for(let i=1;i<6;i++){const xx=x-w/2+w*i/6;gr.addPath(band([[xx,y],[xx,y+h*.82]],()=>Math.max(1.1,w*.045)))}
+    for(let i=1;i<6;i++){const xx=x-w/2+w*i/6;gr.addPath(bandB([[xx,y],[xx,y+h*.82]],()=>Math.max(1.1,w*.045)))}
     const ring=[...Array(29)].map((_,i)=>{const a=Math.PI*.5+i/28*Math.PI*2*.92+Math.PI*.04;return[x+Math.cos(a)*s*.26,y-h*.1-s*.3+Math.sin(a)*s*.3]});
-    body.addPath(band(ring,()=>Math.max(2,s*.08)));
+    body.addPath(bandB(ring,()=>Math.max(2,s*.08)));
     const box=[x-w/2-4,y-s*.75,x+w/2+4,y+h+4];piece(body,o,box,{paper:gr});
     if(o.shade){const m=misOf(o);put(poly(new Path2D(),[[x+w*.1,y-h*.1],[x+w/2,y-h*.1],[x+w*.47,y+h*.9],[x+w*.1,y+h*.9]]),o.shade,o,box,.5,'line',m[0]+2,m[1]+2)}
     return{path:body,hang:[x,y+h*.9]}}
@@ -211,23 +220,24 @@ Riso.props=function(R){
   function heartPath(x,y,s){const P=new Path2D();P.moveTo(x,y+s*.42);P.bezierCurveTo(x-s*.95,y-s*.12,x-s*.42,y-s*.78,x,y-s*.28);
     P.bezierCurveTo(x+s*.42,y-s*.78,x+s*.95,y-s*.12,x,y+s*.42);P.closePath();return P}
   function heart(x,y,s,o={}){const P=heartPath(x,y,s),hi=new Path2D(),sh=new Path2D();
-    hi.addPath(band(quad([x-s*.5,y-s*.18],[x-s*.48,y-s*.42],[x-s*.28,y-s*.48],10),u=>s*.07*Math.sin(Math.PI*(.2+u*.8))));
+    hi.addPath(bandB(quad([x-s*.5,y-s*.18],[x-s*.48,y-s*.42],[x-s*.28,y-s*.48],10),u=>s*.07*Math.sin(Math.PI*(.2+u*.8))));
     sh.addPath(heartPath(x+s*.1,y+s*.08,s*.82));
     piece(P,o,[x-s*.75,y-s*.6,x+s*.75,y+s*.5],{shade:sh,paper:hi});return P}
   function leafLocal(s){const P=new Path2D();P.moveTo(0,0);P.bezierCurveTo(s*.3,-s*.34,s*.75,-s*.3,s,0);P.bezierCurveTo(s*.75,s*.3,s*.3,s*.34,0,0);P.closePath();return P}
   function leaf(x,y,s,ang,o={}){const M=new DOMMatrix().translate(x,y).rotate(ang*180/Math.PI),body=new Path2D(),v=new Path2D(),sh=new Path2D();
-    body.addPath(leafLocal(s),M);body.addPath(band([[x,y],[x-Math.cos(ang)*s*.2,y-Math.sin(ang)*s*.2+s*.03]],()=>2.2));
-    const V=new Path2D();V.addPath(band([[s*.04,0],[s*.9,0]],u=>1.8*(1-u*.7)));
-    for(const u of[.25,.45,.65])for(const sd of[-1,1])V.addPath(band([[s*u,0],[s*(u+.16),sd*s*.16]],q=>1.1*(1-q*.6)));v.addPath(V,M);
+    body.addPath(leafLocal(s),M);body.addPath(bandB([[x,y],[x-Math.cos(ang)*s*.2,y-Math.sin(ang)*s*.2+s*.03]],()=>2.2));
+    const V=new Path2D();V.addPath(bandB([[s*.04,0],[s*.9,0]],u=>1.8*(1-u*.7)));
+    for(const u of(MK()*6>s*.6?[.3,.6]:[.25,.45,.65]))for(const sd of[-1,1])V.addPath(bandB([[s*u,0],[s*(u+.16),sd*s*.16]],q=>1.1*(1-q*.6)));v.addPath(V,M);
     sh.addPath(poly(new Path2D(),[[0,0],[s,0],[s*.7,s*.25],[s*.3,s*.25]]),M);
     piece(body,o,grow(boxOf([[x,y],[x+Math.cos(ang)*s,y+Math.sin(ang)*s]]),s*.4),{shade:sh,paper:v});return body}
   function clover(x,y,s,o={}){const n=o.leaves??4,body=new Path2D(),v=new Path2D(),sh=new Path2D();
     for(let i=0;i<n;i++){const a=-Math.PI/2+i/n*Math.PI*2+(n===3?0:Math.PI/n),cx=x+Math.cos(a)*s*.27,cy=y+Math.sin(a)*s*.27;
       const H=new Path2D();H.addPath(heartPath(0,0,s*.52),new DOMMatrix().translate(cx,cy).rotate(a*180/Math.PI-90+180));body.addPath(H);
-      v.addPath(band([[x+Math.cos(a)*s*.06,y+Math.sin(a)*s*.06],[x+Math.cos(a)*s*.34,y+Math.sin(a)*s*.34]],u=>1.6*(1-u*.6)));
+      v.addPath(bandB([[x+Math.cos(a)*s*.06,y+Math.sin(a)*s*.06],[x+Math.cos(a)*s*.34,y+Math.sin(a)*s*.34]],u=>1.6*(1-u*.6)));
       if(i%2)sh.addPath(H)}
-    body.addPath(band(quad([x,y],[x+s*.15,y+s*.45],[x+s*.05,y+s*.72],12),u=>2.6*(1-u*.3)));
+    body.addPath(bandB(quad([x,y],[x+s*.15,y+s*.45],[x+s*.05,y+s*.72],12),u=>2.6*(1-u*.3)));
     piece(body,o,[x-s*.6,y-s*.6,x+s*.6,y+s*.8],{shade:sh,paper:v});return body}
 
-  return{fir,tree,holly,berries,star,starPath:(x,y,r,o={})=>starPath(x,y,r,o),snow,drift,cord,ribbon,bow,cap,heart,leaf,clover,put,knock}};
+  const Pr={fir,tree,holly,berries,star,starPath:(x,y,r,o={})=>starPath(x,y,r,o),snow,drift,cord,ribbon,bow,cap,heart,leaf,clover,put,knock,mark:MK,cell:cellOf};
+  Object.defineProperty(Pr,'bold',{get:()=>BO.bold,set:v=>{BO.bold=v},enumerable:true});return Pr};
 })();

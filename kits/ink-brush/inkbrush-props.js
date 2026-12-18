@@ -28,19 +28,24 @@ function track(pts){const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.
   return{at,tan,len:T}}
 function install(IB){
   const bt=(p,a,b)=>IB.brushT(p,a,b), F=o=>o.fade??1;
-  const S=(pts,o,extra)=>{const q=Object.assign({},extra);if(q.p===undefined||q.p>0){const f=F(o);q.tone=(q.tone??1)*f;q.water=(q.water??.35)*f;IB.stroke(pts,q)}};
-  const P={};
+  const P={bold:1};
+  // Mark rule (kits/README.md "Marks that hold at thumbnail"): mark(S) = bold × max(500/84, S/16) units. In sumi-e the
+  // mark is the stroke: no stroke is narrower than .5 mark (needle flicks, veins, cords, hooks), flicks along a bough
+  // are at least .9 mark apart and 2.2 marks long, and lifted snow is at least .45 mark across. Fewer, fuller strokes,
+  // the way a painter simplifies a small motif. bold 0 = the old fine brushwork.
+  P.mark=(S=0)=>P.bold*Math.max(6,S/16);const MK=P.mark;
+  const S=(pts,o,extra)=>{const q=Object.assign({},extra);q.w=Math.max(q.w??20,.5*MK());if(q.p===undefined||q.p>0){const f=F(o);q.tone=(q.tone??1)*f;q.water=(q.water??.35)*f;IB.stroke(pts,q)}};
 
   // FIR BOUGH along a path. o: size (needle length, default 10), w (stem width), shoots (side shoots, default 2),
   // density (needles per unit of needle length, default 1), p, seed, tone, dry
-  P.fir=(pts,o={})=>{const p=o.p??1,sd=o.seed??1,sz=o.size??10,tr=track(pts),tone=o.tone??1,ink=o.ink;
+  P.fir=(pts,o={})=>{const p=o.p??1,sd=o.seed??1,sz=Math.max(o.size??10,2.2*MK()),tr=track(pts),tone=o.tone??1,ink=o.ink;
     const branches=[{tr,u0:0,len:tr.len,w:o.w??sz*.42,sd,t0:0}];
     const ns=o.shoots??2;for(let i=0;i<ns;i++){const u=.25+.5*(i+.5)/ns+(hash(sd+i*3)-.5)*.08,b=tr.at(u),t=tr.tan(u),dir=(i%2?1:-1)*(o.flip?-1:1),a=Math.atan2(t[1],t[0])+dir*(.55+.2*hash(sd+i)),l=tr.len*(.3+.12*hash(sd+i*5))*(1-u*.5);
       const e=[b[0]+Math.cos(a)*l,b[1]+Math.sin(a)*l],m=[mix(b[0],e[0],.5)-Math.sin(a)*l*.06*dir,mix(b[1],e[1],.5)+Math.cos(a)*l*.06*dir];
       branches.push({tr:track([b,m,e]),pts:[b,m,e],len:l,w:(o.w??sz*.42)*.6,sd:sd*7+i*13,t0:.18+.5*u})}
     // stems first (the bough's line), then the needles flicked along them from base to tip
     branches.forEach((br,bi)=>{const a=br.t0*.6,pp=bt(p,a,a+.3);if(pp>0)S(br.pts||pts,o,{p:pp,w:br.w,start:'blunt',end:'taper',dry:o.dry??.45,tone,water:.35,pressMin:.35,seed:br.sd,ink,noPool:true})});
-    branches.forEach((br,bi)=>{const step=sz*.42/(o.density??1),n=Math.max(3,Math.floor(br.len/step));
+    branches.forEach((br,bi)=>{const step=Math.max(sz*.42/(o.density??1),.9*MK()),n=Math.max(3,Math.floor(br.len/step));
       for(let i=0;i<n;i++){const u=(i+.6)/n,b=br.tr.at(u),t=br.tr.tan(u),ta=1-.55*Math.pow(u,1.6),base=Math.atan2(t[1],t[0]);
         for(const side of[-1,1]){const h=hash(br.sd*31+i*7+side),ang=base+side*(.95+.35*h),l=sz*ta*(.75+.45*hash(br.sd*17+i+side*3)),
           bx=b[0]+t[0]*sz*.08,by=b[1]+t[1]*sz*.08,cv=side*.18;
@@ -101,7 +106,7 @@ function install(IB){
 
   // SNOW. box [x0,y0,x1,y1]. Flakes are spatter lifted out of whatever ink is there (paper showing through), so with
   // nothing under them they don't show: o.wash (tone) lays the grey winter sky first. p: spatter lands in 3 flicks.
-  P.snow=(box,o={})=>{const p=o.p??1,sd=o.seed??1,[x0,y0,x1,y1]=box,Wd=x1-x0,Ht=y1-y0,n=o.count??Math.round(Wd*Ht/900),r=o.r??2.2,t=o.t??0,fall=o.fall??0;
+  P.snow=(box,o={})=>{const p=o.p??1,sd=o.seed??1,[x0,y0,x1,y1]=box,Wd=x1-x0,Ht=y1-y0,n=o.count??Math.round(Wd*Ht/900),r=Math.max(o.r??2.2,.45*MK()/2*1.6),t=o.t??0,fall=o.fall??0;
     if(o.wash){const wp=cl(p/.25);if(wp>0){const top=o.washTop??y0;IB.wash(o.ground?[[x0,top],[x1,top],...o.ground.slice().sort((a,b)=>b[0]-a[0])]:[[x0,top],[x1,top],[x1,y1],[x0,y1]],{seed:sd+7,tone:o.wash*wp*F(o),water:.85*F(o),amp:3})}}
     const amt=o.amount??1;if(amt<=0)return;
     IB.lift(g=>{for(let i=0;i<n;i++){const burst=i%3,bp=cl((p-.3-burst*.2)/.15);if(bp<=0)continue;const h=hash(sd*13+i),hx=hash(sd*7+i*3.1),hy=hash(sd*29+i*1.7);

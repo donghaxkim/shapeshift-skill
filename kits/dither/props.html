@@ -9,7 +9,8 @@
 const C=document.getElementById('c');
 const D=Dither(C,{res:270,medium:'crt',curvature:0,mask:0,bloom:.12,fps:12,outside:'#ffffff',scan:.4,palette:{bg:'#ffffff',fg:'#000000',a:'#ff3b30',b:'#29c46a'}});
 const P=D.props,T=7,cl=x=>x<0?0:x>1?1:x;
-const label=(s,x,y,ink='fg')=>{const q=D.res()/500;[...s].forEach((ch,i)=>P.glyph(ch,Math.round(x*q)+i*5,Math.round(y*q),ink,[5,8]))};
+// labels are not pieces: draw them on the device grid (bold 0 = device pixels)
+const label=(s,x,y,ink='fg')=>{const b=P.bold;P.bold=0;const q=P.res()/500;[...s].forEach((ch,i)=>P.glyph(ch,Math.round(x*q)+i*5,Math.round(y*q),ink,[5,8]));P.bold=b};
 function draw(t){t=Math.floor(t*12)/12;
   const pr=i=>cl((t-.25-i*.18)/1.1);   // staggered draw-on
   D.begin('bg');
@@ -29,7 +30,7 @@ function draw(t){t=Math.floor(t*12)/12;
   label('holly',40,240);label('star',244,240);label('8pt',326,240);label('rayed',402,240);
   // row 3: garland (cord + bulbs), ribbon, bow
   const cd=P.cord([24,262],[214,262],{sag:26,progress:pr(8)});
-  for(let i=0;i<6;i++){const u=(i+.5)/6,p=cd.at(u);P.bulb(p[0],p[1],{ink:i%2?'a':'b',socket:'fg',size:5,progress:cl(pr(8)*1.6-u),lit:1})}
+  for(let i=0;i<6;i++){const u=(i+.5)/6,p=cd.at(u);P.bulb(p[0],p[1],{ink:i%2?'a':'b',socket:'fg',size:4,progress:cl(pr(8)*1.6-u),lit:1})}
   P.ribbon([[236,270],[286,290],[336,276],[384,296]],{w:14,progress:pr(9)});
   P.bow(440,272,{size:26,progress:pr(10)});
   label('cord+bulbs',28,312);label('ribbon',262,312);label('bow',428,312);
@@ -40,11 +41,11 @@ function draw(t){t=Math.floor(t*12)/12;
   P.leaf(318,352,{size:26,clover:3,progress:pr(14)});
   P.leaf(410,352,{size:26,clover:4,progress:pr(15)});
   // dark band: ASCII + dithered snow, drift building up, glowing bulbs, glyph fir
-  P.snow(t,{box:[0,392,250,470],n:40,mode:'mix',ink:'bg',loop:T,progress:cl((t-.3)/1.2),seed:5,avoid:(x,y)=>y>Math.round(456*.54)});
+  P.snow(t,{box:[0,392,250,470],n:40,mode:'mix',ink:'bg',loop:T,progress:cl((t-.3)/1.2),seed:5,avoid:(x,y)=>y>Math.round(456*P.res()/500)});
   P.drift({x0:0,x1:250,y:458,depth:16,amp:5,bottom:500,ink:'bg',keyline:'bg',shade:'fg',progress:cl((t-1)/3)});
   P.drift({x0:250,x1:500,y:476,depth:8,amp:3,bottom:500,mode:'glyph',keyline:'bg',progress:cl((t-1)/3)});
   const lit=Math.floor(t*4)%3;
-  const c2=P.cord([280,398],[490,398],{sag:10,ink:'b',progress:pr(16)});for(let i=0;i<5;i++){const p=c2.at((i+.5)/5);P.bulb(p[0],p[1],{size:7,ink:i%2?'a':'b',socket:'b',lit:(i%3===lit)?0:1,glow:9,progress:pr(16)})}
+  const c2=P.cord([280,398],[490,398],{sag:10,ink:'b',progress:pr(16)});for(let i=0;i<5;i++){const p=c2.at((i+.5)/5);P.bulb(p[0],p[1],{size:5,ink:i%2?'a':'b',socket:'b',lit:(i%3===lit)?0:1,glow:9,progress:pr(16)})}
   P.fir([[290,444],[350,440],[410,437],[480,432]],{mode:'glyph',width:1,ink:'b',stem:'bg',progress:pr(17)});
   label('snow',14,476,'bg');label('drift',440,484,'bg');
   D.display(t,{k:1});

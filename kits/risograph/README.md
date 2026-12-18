@@ -68,6 +68,7 @@ accept a Path2D and fill **evenodd** (holes stay holes, parts stay separate); `R
 Files: `riso.js`, `riso-logo.js`, `demo-logo.html`/`demo-logo.js`, `demo-vercel.html` (`window.__setT`, `?still`), `hero.png` (t=3.6), `sheet.png`, `compare.png`, `refs/`.
 
 ## Occasion pieces (`riso-props.js`, load after `riso.js`)
+**Marks at thumbnail (`Pr.bold`, default 1; `Pr.mark(S)`, `Pr.cell()`):** misregistration slivers ≥ .45 mark, every band/rib/vein/needle/paper knockout ≥ .4 mark at its widest (tapers kept), needles ≥ .9 mark apart and 2.2 marks long, fewer leaf veins on small leaves. The halftone cell is the sheet's: print a sheet that carries pieces with `R.print(t,{cell:Pr.cell()})` (1.15 mark ≈ 7 units) so dots and lines stay dots and lines at 160 px. `Pr.bold=0` = the old fine plates. Sheet legibility 0.58 → 0.63.
 `const Pr = Riso.props(R)` draws seasonal pieces **as plates**, never as vector art: a solid ink shape, a second ink as an
 off-set line/dot screen for shade (it overprints), and paper knocked out for highlights, veins, creases and snow.
 Common opts: `ink`, `shade`, `knock:[plates]` (print on paper inside a ground, trapped by `choke`), `mis:[dx,dy]` (the

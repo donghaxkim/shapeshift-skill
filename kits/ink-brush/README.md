@@ -68,6 +68,7 @@ IB.soak(t,{k, soak, reach:Math.min(1,Math.max(.3,L.strokeWidth/28))});
 - `demo-logo.html?logo=mercury|exa|whop` (or `#exa`). `test-*.html` are fixed wrappers used for filming.
 
 ## Occasion pieces (`inkbrush-props.js`)
+**Marks at thumbnail (`IB.props.bold`, default 1; `.mark(S)`):** no stroke is narrower than .5 mark (needle flicks, veins, cords, hooks), bough flicks are ≥ .9 mark apart and ≥ 2.2 marks long, lifted snow ≥ .45 mark across: fewer, fuller strokes, the way a painter simplifies a small motif. `bold 0` = the old fine brushwork. This kit already held at 160 px (0.69).
 Load it after `inkbrush.js`; every `InkBrush(...)` then has `IB.props`. Every piece is painted with the kit's own marks only (loaded strokes, dabs, washes) plus one new core mark, **`IB.lift(draw, amt)`**: it takes ink back off the sheet (blotted paper, white spatter). In sumi-e, snow is the paper left bare, so lifts only show where there is ink or wash under them.
 ```js
 const P = IB.props;                       // all take {p (0..1 draw-on), seed, tone, ink:'sumi'|'seal', fade}

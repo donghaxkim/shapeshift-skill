@@ -37,6 +37,7 @@ Still struggles: very fine detail under ~4 units gets eaten by the press roughne
 Field/iso-line code is original (Felzenszwalb EDT + marching squares written here).
 
 ## Occasion pieces (`blockprint-props.js`)
+**Marks at thumbnail (`P.bold`, default 1; `P.mark(S)`):** the pieces follow the mark rule in `../README.md`: every gouge cut and the gap between cuts is about `mark(S)` = max(6, S/16) units wide (the fir is resampled so needle cuts sit 1.2 mark apart, needle cuts .85 mark wide; holly, leaf and star get 2–4 veins/ridges a side instead of 5–9; snow flakes ≥ 1.25 mark with fewer of them; key rims ≥ .6 mark). `BP.bough` takes `nw` (needle cut width) for this. `P.bold=0` = the old fine cutting, for a piece that fills the frame. Check with `scripts/thumb_check.py` (sheet 0.55 → 0.65).
 Load after `blockprint.js`; every instance gets `BP.props`. All pieces are carved and printed with the kit's own marks: hand-cut outlines (wandering edge + chips), a key rim under the ink, gouge cuts for modelling and highlights, then the press roughens and misregisters them like the logo. No smooth fills, no gradients.
 ```js
 const P=BP.props;            // every call: {seed, progress 0..1, ink:'key'|'a'|'b'|'c'|'paper'}

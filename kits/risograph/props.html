@@ -38,7 +38,7 @@ function draw(t){t=((t%T)+T)%T;
   Pr.heart(300,420,74,{ink:'red',shade:'blue',shadeD:.4,seed:17,progress:P(12)});
   Pr.leaf(358,468,62,-1.1,{ink:'green',shade:'blue',seed:18,progress:P(13)});
   Pr.clover(440,412,74,{ink:'green',shade:'yellow',shadeScreen:'dot',shadeD:.5,seed:19,progress:P(14)});
-  R.print(t,{k:1});
+  R.print(t,{k:1,cell:Pr.cell()});
 }
 let now=3.4;window.__setT=t=>{now=t;draw(t)};
 function size(){R.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}

@@ -98,6 +98,7 @@ out; pass `hard:true` for the exit scrub).
 - A frame of Mercury takes about 0.3 s to draw, so live playback stutters on slow machines. Stills are deterministic.
 
 ## Occasion pieces (`pencil-props.js`)
+**Marks at thumbnail (`R.bold`, default 1; `R.mark(S)`):** hatching (`hatch`, `hatchRings`, `from/to` courses) is laid at least .75 mark apart; each line stands for k old ones, so it is drawn wider (×.75k) and pressed harder (+20 % per k) to keep the value; no line (outline, accent, hatch) is under .3 mark wide and outlines are pressed 15 % firmer; eraser lifts ≥ .6 mark. The module wraps `K` for its own drawing only; the kit's API is unchanged. `R.bold=0` = the old fine drawing. Sheet legibility 0.60 → 0.63.
 Load after `pencil.js`; every kit then has `K.props` (or call `PencilProps(K)`). All pieces are drawn with the kit's
 own marks: freehand outlines that cross at corners, form-following hatching, a shadow-side cross layer, stump,
 eraser lifts and a last 6B accent. No fills or gradients. Each takes `progress` (0..1, draws on in that artist's order),

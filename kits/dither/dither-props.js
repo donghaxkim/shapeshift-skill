@@ -35,13 +35,21 @@
 const B8=(()=>{let m=[[0]];for(let n=1;n<8;n*=2){const r=[];for(let y=0;y<2*n;y++){r.push([]);for(let x=0;x<2*n;x++){const q=4*m[y%n][x%n];r[y].push(q+[[0,2],[3,1]][(y>=n)|0][(x>=n)|0])}}m=r}return m.flat().map(v=>(v+.5)/64)})();
 const cl=x=>x<0?0:x>1?1:x;
 function Props(D){
-  const P={},H=D.hash;
-  const res=()=>D.res(),q=()=>D.res()/500;
+  const P={bold:1},H=D.hash;
+  // Mark rule (kits/README.md "Marks that hold at thumbnail"): mark(S) = bold × max(500/84, S/16) units. In dither the
+  // mark is the pixel, so the pieces are drawn on a coarser grid of `P.block()` × `P.block()` device pixels:
+  // block = round(.6 × mark × res / 500) (2 at res 270, 4 at res 540) so a piece pixel, a keyline, a Bayer step, a glyph
+  // stroke is still a visible pixel at a 160 px thumbnail; the logo keeps the device grid. bold 0 = device pixels (old look).
+  // Positions with device:true are in piece pixels (P.res() across), not device pixels.
+  P.mark=(S=0)=>P.bold*Math.max(6,S/16);
+  const B=()=>Math.max(1,Math.round(.6*P.mark()*D.res()/500));P.block=B;
+  const res=()=>Math.floor(D.res()/B()),q=()=>res()/500;P.res=res;
+  const dset=(x,y,ink)=>{const b=B();if(b===1)return D.set(x,y,ink);for(let j=0;j<b;j++)for(let i=0;i<b;i++)D.set(x*b+i,y*b+j,ink)};
   const th=(x,y)=>B8[((y&7)<<3)|(x&7)];
   P.threshold=th;
   // draw-on: a pixel with growth order `ord` shows once the front (progress) has passed it; the front is dithered
   const see=(x,y,ord,o)=>{const p=o.progress??1;if(p>=1)return true;if(p<=0)return false;const s=o.soft??.18;return (p*(1+s)-ord)/s>th(x,y)};
-  const put=(x,y,ink,ord,o)=>{if(ink==null)return;if(see(x,y,ord,o))D.set(x,y,ink)};
+  const put=(x,y,ink,ord,o)=>{if(ink==null)return;if(see(x,y,ord,o))dset(x,y,ink)};
   P.put=put;P.see=see;
   const dev=(x,y,o)=>o.device?[Math.round(x),Math.round(y)]:[Math.round(x*q()),Math.round(y*q())];
   const dl=(v,o)=>o.device?v:v*q();
@@ -66,7 +74,7 @@ function Props(D){
       let ink=o.ink??'fg';
       if(edge&&o.keyline!=null&&!(f.noKey&&f.noKey(u,v)))ink=o.keyline;
       else{const s=f.tone?f.tone(u,v,x,y):0;if(s>th(X,Y))ink=o.shade??'fg';if(o.hi!=null&&f.hi&&f.hi(u,v,x,y))ink=o.hi}
-      D.set(X,Y,ink)}};
+      dset(X,Y,ink)}};
   P.paint=paint;
   // sphere shading: light from upper-left; returns tone (0 lit .. 1 dark) and specular test
   const LV=(()=>{const l=[-.55,-.62,.56],n=Math.hypot(...l);return l.map(v=>v/n)})();
@@ -75,7 +83,7 @@ function Props(D){
   // dithered light spill (a halo carried by pixel density, not alpha)
   const B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
   P.halo=(cx,cy,r,ink,o={})=>{const amt=o.amount??.4,skip=o.skip;for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){
-    const d=Math.hypot(x+.5-cx,y+.5-cy)/r;if(d>=1)continue;if(skip&&skip(x,y))continue;if(Math.pow(1-d,1.6)*amt>B4[((y&3)<<2)|(x&3)])D.set(x,y,ink)}};
+    const d=Math.hypot(x+.5-cx,y+.5-cy)/r;if(d>=1)continue;if(skip&&skip(x,y))continue;if(Math.pow(1-d,1.6)*amt>B4[((y&3)<<2)|(x&3)])dset(x,y,ink)}};
   // ---- glyphs: ROM-font cells thresholded to device pixels (same look as D.text), placeable at any device pixel
   const atl={};
   // a few hand-set ROM cells (5 wide) where a thresholded font glyph turns to a blob at this size
@@ -89,7 +97,7 @@ function Props(D){
     for(let gy=0;gy<chh;gy++)for(let gx=0;gx<cw;gx++){let s=0;for(let yy=0;yy<sc;yy++)for(let xx=0;xx<sc;xx++)s+=d[((gy*sc+yy)*c.width+gx*sc+xx)*4+3];b[gy*cw+gx]=s/(sc*sc*255)>.34?1:0}
     return A.m[ch]=b};
   P.glyph=(ch,px,py,ink='fg',cell=[5,8],bgInk)=>{if(!ch||ch===' ')return;const[cw,chh]=cell,b=glyphBits(ch,cw,chh);
-    for(let y=0;y<chh;y++)for(let x=0;x<cw;x++){if(b[y*cw+x])D.set(px+x,py+y,ink);else if(bgInk!=null)D.set(px+x,py+y,bgInk)}};
+    for(let y=0;y<chh;y++)for(let x=0;x<cw;x++){if(b[y*cw+x])dset(px+x,py+y,ink);else if(bgInk!=null)dset(px+x,py+y,bgInk)}};
   // build-up: a glyph is typed through the density ramp before it locks (e<0 nothing, then '.', ':', glyph)
   const RAMP=['.',':'];
   P.lock=(ch,ord,o)=>{const p=o.progress??1;if(p>=1)return ch;const w=o.soft??.12,e=(p*(1+w)-ord)/w;if(e<=0)return null;if(e<1/3)return RAMP[0];if(e<2/3)return RAMP[1];return ch};
@@ -209,7 +217,7 @@ function Props(D){
       if(o.avoid&&o.avoid(px,py))continue;
       const big=h3,g=mode==='glyph'||(mode==='mix'&&h1>.5);
       if(g){const ch=big>.72?'*':big>.45?'+':big>.2?'.':"'";P.glyph(ch,px-(cell[0]>>1),py-(cell[1]>>1),ink,cell)}
-      else{const F=FLAKES[big>.86?3:big>.62?2:big>.38?1:0];F.forEach((row,ry)=>{for(let rx=0;rx<row.length;rx++)if(row[rx]==='#')D.set(px+rx-(row.length>>1),py+ry-(F.length>>1),ink)})}}};
+      else{const F=FLAKES[big>.86?3:big>.62?2:big>.38?1:0];F.forEach((row,ry)=>{for(let rx=0;rx<row.length;rx++)if(row[rx]==='#')dset(px+rx-(row.length>>1),py+ry-(F.length>>1),ink)})}}};
   // snow line / drift. progress = build-up (the drift rises from its floor to full depth)
   P.drift=(o={})=>{if((o.progress??1)<=0)return;const s=o.device?1:q(),X0=Math.round((o.x0??0)*s),X1=Math.round((o.x1??500)*s),Y=(o.y??440)*s,depth=(o.depth??20)*s,amp=(o.amp??4)*s,
     seed=o.seed??5,ink=o.ink??'bg',key=o.keyline??'fg',sh=o.shade??'fg',bottom=Math.round((o.bottom??500)*s),p=o.progress??1,
@@ -223,7 +231,7 @@ function Props(D){
         const settled=p>=.75||th(xx,yy)<p*1.35;
         if(yy===c||yy<Math.max(cp,cn)&&yy>=Math.min(c,Math.min(cp,cn))){if(settled)ik=key}          // crest keyline (stairs joined)
         else{const slope=(cn-cp)/2,d=yy-c,tone=cl(.5-d*.09)*cl(Math.abs(slope)*1.2+.25)*(o.stipple??1)*Math.min(1,p*1.4);if(tone>th(xx,yy))ik=sh}
-        D.set(xx,yy,ik)}}};
+        dset(xx,yy,ik)}}};
 
   // ---------------- CORD / RIBBON / BOW ----------------
   P.cord=(a,b,o={})=>{const s=o.device?1:q(),A=[a[0]*s,a[1]*s],B=[b[0]*s,b[1]*s],sag=(o.sag??20)*s,n=Math.max(4,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/3));

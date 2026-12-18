@@ -74,6 +74,7 @@ Or use the whole timeline: `DitherLogoDemo(canvas, L, {palette, medium, prompt})
   would need a bigger grid than the kit offers; a near-white mark on near-white ground has no tone room for shading.
 
 ## Occasion pieces (`dither-props.js`)
+**Marks at thumbnail (`P.bold`, default 1; `P.mark(S)`, `P.block()`, `P.res()`):** in dither the mark is the pixel, so the pieces are drawn on a coarser grid of `P.block()` × `P.block()` device pixels, block = round(.6 × mark × res / 500) (2 at res 270, 4 at res 540); keylines, Bayer steps, highlight pixels and glyph strokes all grow with it, the logo keeps the device grid. Positions and sizes given with `device:true` (and bulb `size`) are in piece pixels (`P.res()` across). Labels that are not pieces: set `P.bold=0` while drawing them (see `props.html`). Pieces under ~12 piece pixels become sprites. `P.bold=0` = device pixels (old look). Sheet legibility 0.69 → 0.75.
 Load after `dither.js`; every `Dither()` then has `D.props` (also `DitherProps(D)`). Each piece is drawn only with the
 kit's marks: aliased raster on the device grid, tone by Bayer threshold (one half of a star arm, the far side of a
 berry), 1-px Bresenham keylines/wires/needles, hand-set highlight pixels, ROM-font glyph cells (5-wide hand cells for

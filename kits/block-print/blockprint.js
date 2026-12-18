@@ -187,11 +187,12 @@ window.BlockPrint=function(canvas,opts={}){
     const n=Math.max(2,Math.round(L/(back?3.6:6.2)));for(let i=0;i<n;i++){const h=hash(id*31+i),u=(i+.2+h*.6)/n,s=at(u,-1.12),d=(back?1.75:.95)+h*.5,e=at(u+(2.6+h*2)/L,-1.12+d);BP.cut(s[0],s[1],e[0],e[1],(.62+h*.35)*Math.min(1,r/3),'key')}
     if(!back){const k=hash(id+5)*.12,s1=at(.05+k,.42),e1=at(.56+k,.5),s2=at(.62+k,.45),e2=at(.93,.4);BP.cut(...s1,...e1,r*.34,hi);BP.cut(...s2,...e2,r*.26,hi)}};
   // fir bough along a polyline: dark spine, needles as single cuts in 'needle' ink, some cut away to paper on top
+  // o.nw: needle cut width (the props pass the mark rule's width, see blockprint-props.js)
   BP.bough=(P,o={})=>{const len0=o.len??18,w0=o.width??2,id=o.id??1,needle=o.needle||'c',spine=o.spine||'a',n=P.length;
     const dirAt=i=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];return Math.atan2(b[1]-a[1],b[0]-a[0])};
     g.lineJoin='round';g.lineCap='round';g.strokeStyle=BP.ink('key');g.lineWidth=w0*2+4;g.beginPath();P.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.stroke();
     for(let i=1;i<n;i++){const u=i/(n-1),a=dirAt(i);for(const sd of[-1,1]){const h=hash(id*97+i*2+sd),h2=hash(id*57+i*3+sd),l=len0*(.86+h*.3)*(1-.5*Math.pow(u,3)),an=a+sd*(.86-.42*u+h2*.16),
-        x=P[i][0],y=P[i][1],ex=x+Math.cos(an)*l,ey=y+Math.sin(an)*l+1.5,top=Math.sin(an)<.05;BP.cut(x,y,ex,ey,1.75+h*.5,top&&h2>.35?'paper':needle,sd*1.6)}}
+        x=P[i][0],y=P[i][1],ex=x+Math.cos(an)*l,ey=y+Math.sin(an)*l+1.5,top=Math.sin(an)<.05;BP.cut(x,y,ex,ey,(o.nw??1.75)+h*.5,top&&h2>.35?'paper':needle,sd*1.6)}}
     for(let i=1;i<n;i++){const u=i/(n-1);if(i%5===4)continue;BP.cut(P[i-1][0],P[i-1][1],P[i][0],P[i][1],w0*(1-u*.6),spine)}};
   // print the separations onto paper
   BP.press=(t,o={})=>{const k=o.k??1;gl.viewport(0,0,canvas.width,canvas.height);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,M);

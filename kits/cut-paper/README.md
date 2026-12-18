@@ -53,6 +53,7 @@ Each sheet now has a hidden **relief map** as well as its colour. Only `K.light`
 - `K.light(t,{shadow, relief})` sets the cast-shadow density (use about 1.4 on dark grounds) and the relief strength (default .42).
 
 ## Occasion pieces (`cutpaper-props.js` → `K.props`)
+**Marks at thumbnail (`P.bold`, default 1; `P.mark(S)`, `P.relief()`):** cut paper's marks are value steps, so the mark rule (`../README.md`) sets them: fold facets are tilted × (1 + bold) so lit and shaded halves differ clearly, creases ≥ .25 mark wide and 1.4× stronger, the shade a piece throws is offset ≥ .55 mark (blur ≥ .3 mark), needle shoots ≥ 1.5 mark apart, punched dots ≥ .6 mark. On a sheet with pieces pass `K.light(t,{relief:P.relief()})` (.62 at bold 1). It stays flat colour by nature: `thumb_check.py` texture is low (0.04) even when the folds read; judge by legibility and by eye. `P.bold=0` = the old soft folds.
 Load it after `cutpaper.js`. Every `CutPaper()` then has `K.props`. Pieces go on the current `K.layer(i)`. Every piece is **cut** (knife edges), **folded/scored** (relief) and **laid** (overlap shade). There are no strokes or gradients.
 
 Common options: `seed`, `colour/colour2/light` (default palette `K.props.pal`), `tilt`, `shade`, and `progress` 0..1.

@@ -119,6 +119,7 @@ into dashes.
 opaque if lighter than the paper). Use it for cords, berries, bows, hearts. Draw with `ink:'b'`.
 
 ## Occasion pieces (`engraving-props.js`)
+**Marks at thumbnail (`P.bold`, default 1; `P.mark(S)`):** every line family (courses, contours, rules, `E.lines`) is laid at least .85 mark apart, measured over the family's real extent, with fewer lines each swelling wider so the tone (width/spacing) is kept; single lines (keylines, outlines, flicks, needles, rays) are at least .2 mark half-width; fir needles ≥ 2 marks long and .9 mark apart. `P.bold=0` = the fine banknote spacing (only for a piece that fills the frame). Sheet legibility 0.50 → 0.55: the fir tree's needle mass still reads as tone at 160 px.
 Load it after `engraving.js`; every instance then has `E.props`. Every piece is cut with the kit's own marks (swelling,
 tapering burin lines, tone by line width, flicks, keylines) and printed by `E.print`: no fills, no gradients. Sheet:
 `props.html` (`?still`, `window.__setT`, staggered draw-on sweep then a tarlatan wipe), `props.png`.

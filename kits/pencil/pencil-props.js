@@ -31,7 +31,25 @@ const at=(P,u)=>{const S=[0];for(let i=1;i<P.length;i++)S.push(S[i-1]+Math.hypot
   let i=1;while(i<P.length-1&&S[i]<s)i++;const f=(s-S[i-1])/((S[i]-S[i-1])||1),a=P[i-1],b=P[i];return{p:[mix(a[0],b[0],f),mix(a[1],b[1],f)],d:nrm([b[0]-a[0],b[1]-a[1]])}};
 const smooth=(P,n)=>{const out=[];for(let k=0;k<=n;k++)out.push(at(P,k/n).p);return out};
 
-function make(K){
+// Mark rule (kits/README.md "Marks that hold at thumbnail"): mark(S) = bold × max(500/84, S/16) units. In pencil the
+// marks are the lines: hatching is laid at least .75 mark apart (fewer lines across the same form; the tone comes from
+// pressure, so it stays), and no line (outline, hatch, accent) is thinner than .3 mark, i.e. a soft grade pressed
+// firmly rather than a fine 2H. Eraser lifts are at least .6 mark wide. Set K.props.bold (default 1; 0 = the old
+// fine drawing, only for a piece that fills the frame).
+function make(K0){
+  const BO={bold:1},MK=(S=0)=>BO.bold*Math.max(6,S/16),K=Object.create(K0),gw=o=>(K0.grades[o.grade||'HB']||K0.grades.HB).w;
+  const thick=o=>Object.assign({},o,{w:Math.max(o.w??gw(o),.3*MK())});
+  // fewer hatch lines, each wider and pressed harder in proportion (k = how many old lines one new line stands for),
+  // so the piece keeps its value: a blunt soft lead, not a paler drawing
+  const gp=o=>(K0.grades[o.grade||'HB']||K0.grades.HB).p;
+  const hsp=(o,d)=>{const sp=o.spacing??d,o2=Object.assign({},o);let k=1;
+    if(o.from&&o.to){const n=o.n??30,ext=Math.hypot(o.from[1][0]-o.from[0][0],o.from[1][1]-o.from[0][1]);o2.n=Math.max(2,Math.min(n,Math.round(ext/(.75*MK()))));k=n/o2.n}
+    else{o2.spacing=Math.max(sp,.75*MK());k=o2.spacing/sp}
+    o2.w=Math.max((o.w??gw(o))*Math.min(2.6,.75*k),.3*MK());o2.p=Math.min(1.25,(o.p??gp(o))*Math.min(1.6,1+.2*(k-1)));return o2};
+  const firm=o=>{const o2=thick(o);o2.p=Math.min(1.25,(o.p??gp(o))*(1+.15*BO.bold));return o2};
+  K.stroke=(P,o={})=>K0.stroke(P,firm(o));K.line=(a,b,o={})=>K0.line(a,b,firm(o));K.outline=(P,o={})=>K0.outline(P,firm(o));
+  K.circle=(c,r,o={})=>K0.circle(c,r,thick(o));K.hatch=(s,o={})=>K0.hatch(s,hsp(o,4));K.hatchRings=(s,o={})=>K0.hatchRings(s,hsp(o,4));
+  K.erase=(P,o={})=>K0.erase(P,Object.assign({},o,{w:Math.max(o.w??10,.6*MK())}));
   const H=K.hash,light=nrm(K.cfg.light||[-.6,-.8]);
   const shadowTone=(c,r,bias=0)=>(x,y)=>cl(((x-c[0])*-light[0]+(y-c[1])*-light[1])/r*1.1+.15+bias);
   const ringObj=P=>({rings:[P],path:K.path(P)});
@@ -52,7 +70,7 @@ function make(K){
     if(o.accent!==false){const sp=P.filter(p=>tone(p[0],p[1])>.75);if(sp.length>3){const k=P.findIndex(p=>tone(p[0],p[1])>.75),Q=[];
       for(let i=0;i<P.length;i++){const q=P[(k+i)%P.length];if(tone(q[0],q[1])>.7)Q.push(q);else if(Q.length)break}
       if(Q.length>2)K.stroke(Q,{grade:'6B',p:.55*ps,ch,grow:st(pr,.85,1),id:id+4,taper:[6,10]})}}};
-  const R={solid,arcs};
+  const R={solid,arcs};Object.defineProperty(R,'bold',{get:()=>BO.bold,set:v=>{BO.bold=v},enumerable:true});R.mark=MK;
 
   // ---------- holly ----------
   R.hollyShape=(b,tp,o={})=>{const ax=[tp[0]-b[0],tp[1]-b[1]],L=Math.hypot(ax[0],ax[1]),u=[ax[0]/L,ax[1]/L],nv=[-u[1],u[0]],W=(o.width??.42)*L/2,n=o.spikes??3,sd=o.seed??1;
