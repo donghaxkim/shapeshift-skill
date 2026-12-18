@@ -1,0 +1,65 @@
+<!doctype html><html><meta charset="utf-8"><title>Engraving kit · Vercel</title>
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
+<canvas id="c"></canvas><script src="engraving.js"></script><script>
+// Kit test: the Vercel triangle engraved as a banknote vignette. 0–0.6 s flat logo; the sheet turns to damp cream paper
+// and the burin opens the solid into contour lines course by course (a pyramid's lit face and shadowed face); the
+// shadow face is cross-hatched in a second pass, flicks soften the lit face, the lathe-work ground and a rose-engine
+// rosette are turned around it. Hold. A tarlatan wipe sweeps across: the ornament wipes off, the lines swell back
+// into the solid triangle, and the sheet returns to the flat logo.
+const T=6,C=document.getElementById('c');
+const E=Engraving(C,{paper:'#f1e6cc',inks:{key:'#1c1916',a:'#3d5e50'},plate:[24,24,476,476]});
+const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b,c,d)=>ss((t-a)/(b-a))*(1-ss((t-c)/(d-c))),mix=(a,b,k)=>a+(b-a)*k;
+const S=280,H=S*Math.sqrt(3)/2,cx=250,cy=262,A=[cx,cy-2*H/3],B=[cx+S/2,cy+H/3],D=[cx-S/2,cy+H/3],O=[cx+S*.16,cy+H/3];
+const TRI=[A,B,D],GC=[cx,cy];
+const lerp=(p,q,u)=>[mix(p[0],q[0],u),mix(p[1],q[1],u)];
+function draw(t){t=((t%T)+T)%T;
+  const k=win(t,.5,1.0,5.3,5.85);
+  const open=cl((t-.85)/1.25);              // burin opens the solid into courses, top to bottom
+  const cross=cl((t-1.7)/.9),flick=cl((t-2.2)/.7);
+  const ground=cl((t-1.2)/1.5),rose=cl((t-1.6)/1.2);
+  const wipe=cl((t-4.15)/1.1);               // tarlatan wipe front 0..1 along the diagonal
+  const front=wipe*1.4-.2,ahead=(x,y)=>(x+y)/1000>front;   // still inked (not yet wiped)
+  const swell=(x,y)=>wipe<=0?0:ss(((front-(x+y)/1000))/.18);  // behind the front, lines swell back to solid
+  E.begin();
+  // ornament, clipped to the part of the sheet the wipe hasn't reached
+  const wipePoly=wipe>0?[[-10,(front*1000)+10],[(front*1000)+10,-10],[600,-10],[600,600],[-10,600]]:null;
+  const orn=()=>{if(ground>=1&&rose>=1)return E.cached('orn',()=>ornament(1,1));ornament(ground,rose)};
+  const ornament=(ground,rose)=>{
+    // lathe-work ground: a net of wavy rings, heavier towards the rim
+    E.lathe(cx,cy,{r0:30,r1:180,rings:150,petals:90,amp:1.5,wave:3.2,waves:22,twist:.09,width:.2,ink:'a',sweep:ground,weight:f=>.3+Math.pow(f,1.4)*1.15});
+    // rose-engine rosette band and its ruled borders
+    E.guilloche(cx,cy,{r0:186,r1:206,strands:20,petals:30,width:.42,sweep:rose,second:0,ink:'key'});
+    E.circle(cx,cy,183,.5,'key',rose);E.circle(cx,cy,209,1.25,'key',rose);E.circle(cx,cy,214,.35,'key',rose);
+  };
+  // the ground is kept clear of the vignette (even-odd clip: sheet minus the triangle, with a hair of margin)
+  if(k>0){const g=E.g;g.save();const p=new Path2D();p.rect(-10,-10,520,520);const m=2.2;p.moveTo(A[0],A[1]-m*2);p.lineTo(B[0]+m*1.7,B[1]+m);p.lineTo(D[0]-m*1.7,D[1]+m);p.closePath();g.clip(p,'evenodd');
+    if(wipePoly)E.clip(wipePoly,orn);else orn();g.restore()}
+  // the triangle: solid until the burin opens it. Faces of a pyramid, light from the upper left.
+  const op=s=>cl((open*1.25-s)/.25);       // how far along course s the burin has gone (0 = still solid)
+  const lit=(x,y,s,u)=>Math.max(swell(x,y),mix(1,.24+.46*Math.pow(u,1.2)+.1*s,ss(op(s))));   // ridge highlight → darker at the edge
+  const drk=(x,y,s,u)=>Math.max(swell(x,y),mix(1,.5+.14*u+.08*s,ss(op(s))));
+  E.clip(TRI,()=>{
+    // the solid underlay only while the plate is still flat (k ramps / before opening / after the wipe)
+    // solid underlay wherever the lines are meant to be merged (not yet opened / already swollen back), so no seams show
+    if(open<1){const y0=A[1]+H*open*1.25+1;E.fill([[0,y0],[500,y0],[500,500],[0,500]],'key')}
+    if(wipe>0){const f=(front-.17)*1000;E.fill([[-10,-10],[f+10,-10],[-10,f+10]],'key')}
+    // lit face: courses from the ridge out to the left edge; burin travels outward from the ridge
+    E.courses([A,O],[A,D],{n:92,spacing:H/92,bow:1.6,tone:lit,seed:3,ends:2.5,cut:s=>1});
+    // shadow face: courses from the ridge to the right edge
+    E.courses([A,O],[A,B],{n:92,spacing:H/92,bow:-1.2,tone:drk,seed:7,ends:2.5});
+    // second pass: radiating cross-hatch on the shadow face, cut in line by line
+    if(cross>0)E.fan(A,[O,B],{n:40,spacing:2.9,tone:(x,y,s,u)=>Math.max(swell(x,y),(.42*ss((u-.12)/.55)+.1*s)*u),seed:11,ends:4,cut:s=>cl(cross*1.3-s*.3)*1.0});
+    // deepest shadow at the foot of the shadow face: a third diagonal pass
+    if(cross>0)E.rule(TRI,{angle:-.95,spacing:3.1,seed:13,tone:(x,y)=>{const f=ss(((y-(cy+H/3-70))/70))*ss((x-O[0])/50);return f*.3*ss(cross*1.4-.4)}});
+    // flick work softening the lit face where courses thin toward the ridge
+    if(flick>0)E.stipple([A,O,D],{spacing:3.0,angle:.15,seed:17,tone:(x,y)=>{const u=cl((O[0]-x)/S*1.6);return .34*Math.pow(1-u,1.5)*ss((y-A[1])/H*2)},cut:(x,y)=>cl(flick*1.6-(y-A[1])/H*.6),flick:2});
+  });
+  // the outline: a fine burin keyline that holds the exact silhouette
+  if(k>0)E.outline(TRI,.75*cl(open*3),'key');
+  E.print(t,{k,wipe});
+}
+let now=0;window.__setT=t=>{now=t;draw(t)};
+function size(){E.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(Math.floor((n-t0)/1000*24)/24);requestAnimationFrame(f)})}
+</script></html>

@@ -57,7 +57,7 @@ Keep a task list. Spend the time on ideas and craft, not on rendering. Steps mar
 
 ## Rendering
 
-**Use a style kit when one fits** (`kits/`): tested mark sets plus a process pass that make a style look genuinely made. Read the kit's README and draw the idea with its marks; don't rebuild the style from scratch. Kits so far: `kits/block-print` (woodblock / linocut). For a style without a kit, build it the same way: the style's real marks as drawing primitives, then one process pass (press, paper, thread) over everything, never filters on top of vector shapes.
+**Use a style kit when one fits** (`kits/`): tested mark sets plus a process pass that make a style look genuinely made. Read the kit's README and draw the idea with its marks; don't rebuild the style from scratch. See `kits/README.md` for the list, their status and the occasions each fits. For a style without a kit, build it the same way: the style's real marks as drawing primitives, then one process pass (press, paper, thread) over everything, never filters on top of vector shapes.
 
 
 Choose the style from the shape, references and brand, then the renderer from the style:

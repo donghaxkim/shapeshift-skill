@@ -1,0 +1,47 @@
+# Risograph kit
+
+Riso / screen-print zine printing: 2–4 translucent spot inks (fluoro pink, yellow, blue, teal, black, or the brand
+colour) printed one drum at a time onto off-white or coloured stock. Tone is never a colour gradient — it is dots,
+lines or grain. Overprints multiply into new colours; each plate lands a little off.
+`riso.js` → `window.Riso(canvas, opts)`. Canvas 2D for plates + one WebGL pass for the print. No third-party code.
+
+**Fits:** Pride (many inks, rainbow overprints), Easter (pastel fluoro + yellow), Valentine's (fluoro pink + red/blue),
+New Year (gold-yellow + black, grain sparkle), Thanksgiving (orange/yellow on kraft stock). Works for any occasion that
+wants "indie, printed, warm" over "luxurious".
+
+## Marks (you separate, like a riso designer)
+Each plate is a grey density map (0 no ink … 1 solid). Draw it with:
+- `R.fill(shape, plate, d=1, screen)` — flat ink shape. Solids are the main mark: use them, overprint them.
+- `R.knock(shape, plate)` — knock a shape out (so a later ink prints on paper, not over this one).
+- `R.ramp(shape, plate, [x0,y0,d0], [x1,y1,d1], screen)` / `R.pool(shape, plate, [cx,cy,r0,d0], [r1,d1], screen)` — tone,
+  which print turns into a screen. `screen`: `'dot'` (AM halftone, rosettes from per-plate angles), `'line'` (line
+  screen, hand-wobbled), `'grain'` (stochastic — riso's "grain touch" setting).
+- `R.stroke(pts, w, plate, d)`, `R.marks(plate)` (corner registration crosses), `R.ctx(plate)` for raw 2D drawing
+  (paint `rgb(density*255, screen, 0)`; screen 0 dot / 128 line / 255 grain).
+
+## Print — `R.print(t, {k, wipe, slide, jitterFps, cell})`
+Per plate: own screen angle (default 15/75/0/45°, or `opts.angles`), fixed misregistration (±2 units ≈ 1–4 px at 1080,
+scaled by `opts.registration`) plus a hair of rotation, per-sheet jitter at `jitterFps` (10), stencil edge wander,
+mushy rough dots, dot gain uneven over the sheet, patchy coverage, drum streaks along the feed (vertical), mottling,
+speckle and pinholes where ink skipped. Inks multiply onto paper in the order given (lightest first). Paper: fibre,
+tooth, recycled flecks. `k` 0 → clean digital separations on white in `opts.flat` colours (e.g. `flat:{key:'#000'}`,
+so the piece opens on the exact flat logo), 1 → full print. `cell` = screen size in units (default 5 ≈ 11 px at 1080;
+coarse on purpose — riso screens are visible).
+
+## How it moves
+- Plates print one at a time: `wipe[plate]` 0→1 feeds the plate through the drum top→bottom with a ragged leading
+  edge and starved (lighter) ink near it; `slide[plate]` brings it in off-register and lets it settle.
+- Held frames are "different sheets": registration, coverage and grain re-roll at 8–12 fps (`jitterFps`) — the stop-
+  motion boil of riso animation. Keep it; don't animate smoothly at 60 fps.
+- Tone changes by dots growing/shrinking (animate a plate's density), never by colour fades.
+- Demo loop: flat logo → riso black on cream → yellow sun, fluoro pink, blue print in one by one while the black's top
+  dissolves into grain → hold (pink face; blue overprinting purple on the right face) → black grains back in over the
+  colour, the sun's dots shrink away → flat logo.
+
+## What makes riso look fake (and what the kit does)
+- Colour gradients → all tone goes through a screen. - Perfect register → every plate offset + rotated, jitters.
+- Opaque inks → multiply overprint; mixed colours come only from overlap. - Even flat ink → patches, streaks, mottle,
+  pinholes. - Crisp vector edges → stencil wander + rough dot thresholds. - Pure white paper → fibre, flecks, warm stock.
+- Too many screens at once reads as a "halftone filter": lean on flat solids + one or two screened areas (see demo).
+
+Files: `riso.js`, `demo-vercel.html` (`window.__setT`, `?still`), `hero.png` (t=3.6), `sheet.png`, `compare.png`, `refs/`.

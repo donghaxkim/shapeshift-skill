@@ -1,0 +1,30 @@
+<!doctype html><html><meta charset="utf-8"><title>Embroidery kit · Vercel</title>
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
+<canvas id="c"></canvas><script src="embroidery.js"></script><script>
+// Kit test: the Vercel triangle embroidered on linen. 0–0.6 s flat logo; the white turns to linen and the logo
+// becomes a transfer print; fill stitch sews the three facets row by row (each facet's stitch angle catches the
+// light differently), then a padded satin border is sewn round the edge, needle and thread visible; hold;
+// the stitches are unpicked in reverse (needle holes linger) and the flat logo returns.
+var T=6,C=document.getElementById("c");window.E=Embroidery(C,{fabric:'#e6dfcf',threads:{key:'#161618'},thread:2.3});
+const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b,c,d)=>ss((t-a)/(b-a))*(1-ss((t-c)/(d-c)));
+const H=300*Math.sqrt(3)/2,cx=250,cy=268,A=[cx,cy-2*H/3],B=[cx+150,cy+H/3],D=[cx-150,cy+H/3],O=[cx,cy+H/3-H*0.34];
+const tri=[A,B,D],bw=14,G=[cx,cy],sc=(86.6-(bw-3.5))/86.6,I=tri.map(p=>[G[0]+(p[0]-G[0])*sc,G[1]+(p[1]-G[1])*sc]);
+const Oi=O;
+function build(){E.begin();
+  E.fill([I[0],I[1],Oi],{angle:-1.02,seed:11,len:22,spacing:1.9});
+  E.fill([I[0],Oi,I[2]],{angle:1.02,seed:12,len:22,spacing:1.9});
+  E.fill([I[2],Oi,I[1]],{angle:0,seed:13,len:22,spacing:1.9});
+  E.border(tri,bw,{seed:5,spacing:1.6,w:2.5});
+}
+build();const N=E.count();
+function draw(t){t=((t%T)+T)%T;const k=win(t,.55,1.1,5.25,5.8);
+  const sew=ss((t-0.9)/2.4),unp=ss((t-4.45)/0.8),prog=sew*(1-unp);
+  E.flatOps=[];E.flat(tri,"#000",1-ss((t-.75)/.6)*(1-ss((t-5.2)/.55)));
+  // transfer line: pattern drawn on the cloth, visible while the stitching isn't
+  const tl=win(t,.9,1.4,4.6,5.4);if(tl>0)E.ink([...tri,A],'#5d7fc4',.7,.55*tl,[3,2.2]);
+  E.sew(t,{k,progress:prog,needle:prog>0&&prog<1&&t<4.4,holes:win(t,4.4,4.8,5.2,5.6)});}
+let now=0;window.__setT=t=>{now=t;draw(t)};
+function size(){E.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(Math.floor((n-t0)/1000*24)/24);requestAnimationFrame(f)})}
+</script></html>

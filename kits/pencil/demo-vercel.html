@@ -1,0 +1,62 @@
+<!doctype html><html><meta charset="utf-8"><title>Pencil kit · Vercel</title>
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
+<canvas id="c"></canvas><script src="pencil.js"></script><script>
+// Kit test: the Vercel triangle as a designer's pencil study. 0–0.5 s flat logo; it sinks into the paper and fades to
+// a ghost underdrawing; blue-pencil construction (circle, axis, extended edges) is laid in; the graphite outline goes
+// on edge by edge, crossing at the corners and restated; hatching follows each face of a pyramid, the dark face is
+// layered and stumped, an eraser lifts the ridge highlight. The drawing boils while it holds, then the eraser sweeps
+// it away and the flat logo comes back.
+const T=6,C=document.getElementById('c'),K=Pencil(C,{paper:'#f1ece2',graphite:'#2c2d30',accent:'#3d7cc9'});
+const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},ramp=(t,a,b)=>ss((t-a)/(b-a)),lin=(t,a,b)=>cl((t-a)/(b-a)),win=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
+const H=300*Math.sqrt(3)/2,cx=250,cy=268,A=[cx,cy-2*H/3],B=[cx+150,cy+H/3],D=[cx-150,cy+H/3],O=[cx+8,cy+H/3-H*0.30];
+const L=(p,q,u)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u],TRI=[A,B,D];
+let last=-1;
+function draw(t,force){t=((t%T)+T)%T;t=Math.floor(t*12+1e-6)/12;if(t===last&&!force)return;last=t;   // drawn on twos (12 fps), like hand-drawn animation; unchanged frames are skipped
+  const k=win(t,.5,1.0,5.35,5.85);                     // flat logo ↔ pencil
+  const ghost=t<3?1-.86*ramp(t,.55,1.35):.14,back=t<3?0:ramp(t,5.45,5.8); // the flat fill sinks to a ghost underlay; after the eraser it comes back
+  const er=lin(t,4.55,5.25);                            // eraser sweep
+  K.begin(t);
+  K.fill(TRI,ghost>.14?(ghost-.14)/.86:0);K.fill(TRI,.16*(1-ghost)*(1-er),'s');   // the flat fill turns into a soft rubbed underlay
+  // 1. construction (blue pencil + 2H): circumscribed circle, vertical axis, base line, extended edges
+  const c1=lin(t,1.0,1.75),c2=lin(t,1.25,1.9);
+  K.circle([cx,cy],2*H/3+1,{ch:'c',p:.5,w:1.3,grow:c1,id:3,start:-2.2,squash:1});
+  K.construct([cx,A[1]-10],[cx,B[1]+16],{ch:'c',p:.45,id:5,grow:c2});
+  K.construct(D,B,{id:7,grow:c2,p:.3,over:[34,40]});
+  K.construct(A,D,{id:8,grow:lin(t,1.45,2.0),p:.26,over:[10,30]});
+  K.construct(A,B,{id:9,grow:lin(t,1.55,2.1),p:.26,over:[10,30]});
+  K.construct(O,A,{id:10,grow:lin(t,1.7,2.15),p:.22,over:[6,4]});K.construct(O,B,{id:11,grow:lin(t,1.75,2.2),p:.2,over:[6,4]});K.construct(O,D,{id:12,grow:lin(t,1.8,2.25),p:.2,over:[6,4]});
+  // centre tick + small measuring ticks on the base (a designer checking proportions)
+  for(let i=0;i<=4;i++){const x=D[0]+300*i/4;K.line([x,B[1]+7],[x,B[1]+14],{grade:'2H',p:.4,id:40+i,over:[0,0],grow:lin(t,2.0+i*.04,2.12+i*.04),ch:'c'})}
+  // 2. outline: HB, edge by edge, crossing at corners, restated
+  K.outline([A,B,D],{grade:'2B',p:.72,id:21,grow:lin(t,1.95,2.75),restate:.7});
+  // 3. hatching that follows the form, light → dark
+  const h1=lin(t,2.55,3.05),h2=lin(t,2.75,3.35),h3=lin(t,3.0,3.45),h4=lin(t,3.2,3.55);
+  // left face (lit): sparse strokes running from the left edge toward the ridge
+  K.hatch([A,O,D],{from:[A,D],to:[L(A,O,.02),O],n:26,grade:'HB',p:.42,grow:h1,id:31,tone:(x,y)=>.55+.45*cl((y-A[1])/(D[1]-A[1]))});
+  // bottom face: hatched parallel to the base, a little darker near the ridge
+  K.hatch([D,O,B],{angle:0.06,spacing:3.4,grade:'HB',p:.5,grow:h2,id:32,tone:(x,y)=>.7+.3*cl((B[1]-y)/40)});
+  // right face (shadow): converging strokes, then a cross layer, then 6B accents near the bottom, then stumped
+  K.hatch([A,B,O],{from:[A,O],to:[L(A,B,.02),B],n:40,grade:'2B',p:.7,grow:h2,id:33});
+  K.hatch([A,B,O],{angle:-1.95,spacing:3.4,grade:'2B',p:.5,grow:h3,id:34,ragged:40,tone:(x,y)=>.45+.55*cl((y-A[1])/(B[1]-A[1]))});
+  K.hatch([A,B,O],{angle:-1.2,spacing:4,grade:'6B',p:.5,grow:h4,id:35,ragged:50,tone:(x,y)=>cl((y-cy)/80)});
+  K.smudge([A,B,O],{p:.34,blur:4,smear:[-5,7],id:38,grow:ramp(t,3.3,3.7),from:[B[0]-20,B[1]-10],to:[A[0],A[1]+30],fade:.25});
+  // cast shadow: a few loose 2B strokes along the ground, then rubbed in with the finger
+  const SH=[[D[0]+30,D[1]+2],[B[0]+34,B[1]+2],[B[0]+48,B[1]+9],[B[0]-20,B[1]+15],[D[0]+90,D[1]+14]];
+  K.hatch(SH,{angle:-.02,spacing:2.6,grade:'2B',p:.5,grow:lin(t,3.15,3.4),id:36,clip:false,ragged:12,tone:(x,y)=>cl(1-(y-B[1])/20)*cl((x-D[0]-20)/120)});
+  K.smudge(SH,{p:.2,blur:4,grow:ramp(t,3.4,3.75),smear:[14,3],id:37});
+  // ridge highlight lifted with the eraser
+  K.erase([L(A,O,.06),L(A,O,.92)],{w:3.2,strength:.6,grow:lin(t,3.55,3.75),soft:.5});
+  // outline darkened at the end (the artist goes back over the shadow side)
+  K.line(L(A,B,.35),B,{grade:'6B',p:.55,id:61,over:[0,3],grow:lin(t,3.6,3.85)});
+  // 4. erase to return: a zig-zag eraser sweep left to right
+  if(er>0){const P=[];for(let i=0;i<=22;i++){const x=40+i*20+K.hash(i)*6,up=i%2;P.push([x+(up?60:-60),up?40:478])}   // scrubbing strokes, left to right
+    K.erase(P,{w:40,strength:.9,grow:er,soft:1.6});K.erase(P.map(p=>[p[0]+10,p[1]]),{w:30,strength:.7,grow:cl(er*1.08-.08),soft:1.2})}
+  // and the logo is scribbled back in with a soft 6B before it settles into the flat original
+  if(t>3)K.hatch(TRI,{angle:-.62,spacing:1.7,grade:'6B',p:1,grow:lin(t,5.05,5.5),id:71,ragged:2,zig:true});
+  K.fill(TRI,back);
+  K.process(t,{k});}
+let now=0;window.__setT=t=>{now=t;draw(t)};
+function size(){K.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now,true)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(Math.floor((n-t0)/1000*24)/24);requestAnimationFrame(f)})}
+</script></html>
