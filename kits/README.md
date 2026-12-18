@@ -37,3 +37,7 @@ Most people first see the animation at 96–200 px. At 160 px a 1080 frame shrin
 **Check it:** film the hero frame and run `python3 scripts/thumb_check.py hero.png`. It writes `hero_thumbs.png` (the frame at 200/160/96 px, the 160 px thumbnail at 3× and the same crop at full size; look at it) and prints `legibility` (share of the mark detail that survives at 160 px; PASS ≥ 0.60) and `texture` (mark contrast left at 160 px; PASS ≥ 0.07, guards against flat clip-art; cut paper is flat by nature, judge it by legibility and by eye). Calibration on the props sheets (640 px, before → after the rule): block print 0.55 → 0.65, cut paper 0.65 → 0.65 (texture 0.036 → 0.042), dither 0.69 → 0.75, embroidery 0.62 → 0.64, engraving 0.50 → 0.55, ink brush 0.69 → 0.69, pencil 0.60 → 0.63, risograph 0.58 → 0.63. If a frame fails, make the pieces bigger or raise `bold`, not the other way round.
 
 Read a kit's README (including its "Any logo" and "Occasion pieces" sections) before using it; draw the occasion idea with its marks. Always put the finished hero beside real references before animating.
+
+**One sheet per occasion.** At the thumbnail mark size a 500-unit sheet holds about 12–16 pieces, so each occasion's pieces get their own sheet: `props.html?set=lny` (Lunar New Year: lantern, tassel, plum blossom, firecrackers, coin, 福 doufang) beside the default Christmas sheet.
+
+**Sound.** Load `kits/score.js` after the kit: it wraps every kit and its props, so each piece drawn with `progress` is recorded for the stroke-synced foley (`references/sound.md`).

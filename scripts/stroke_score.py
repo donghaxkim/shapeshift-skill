@@ -30,6 +30,7 @@ ap.add_argument('--thr', type=float, default=.012, help='min ink change per cell
 ap.add_argument('--gap', type=float, default=.17, help='a stroke survives this long without new ink (pages drawn on twos or at 8-12 fps)')
 ap.add_argument('--global-frac', type=float, default=.30, help='fraction of cells changing at once that counts as a process pass')
 ap.add_argument('--ink-frac', type=float, default=.45, help='...or this fraction of the inked area changing at once (a whole mark fading flat <-> ink)')
+ap.add_argument('--making', default='adding', choices=['adding', 'removal'], help='removal: the medium makes marks by taking away (relief cuts, cut paper revealing colour, white-line, scratchboard)')
 ap.add_argument('--spans', help='JSON from the page (window.__sound): {"process":[[a,b]],"motion":[[a,b]],"quiet":[[a,b]]} seconds')
 a = ap.parse_args()
 
@@ -54,6 +55,7 @@ for im in imgs:
 cov = np.stack(cov)
 # wrap: the loop's last frame leads into the first
 d = np.roll(cov, -1, 0) - cov                           # change from frame i to i+1
+if a.making == 'removal': d = -d
 tracks, live, nid, glob_ev = [], [], 0, []
 spans_in = json.loads(open(a.spans).read()) if a.spans and os.path.exists(a.spans) else (json.loads(a.spans) if a.spans else {})
 inside = lambda t, key: any(x <= t <= y for x, y in spans_in.get(key, []))

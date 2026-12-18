@@ -1,7 +1,9 @@
 """Measured loop checks.
 python3 check_loop.py FRAMES_DIR [--original original.png] [--audio sound.wav] [--bg "#141212"]
 - seam: first vs last frame (mean abs diff, 0-255). Pass < 1.5 (grain allowed).
-- original: frame 0 vs a render of the untouched logo at the same size. Pass < 1.5.
+- original: frame 0 vs an INDEPENDENT render of the untouched logo (the SVG rendered on its ground, e.g. with cairosvg),
+  never a frame of the same page (that always passes). Pass < 1.5.
+- --allow top,left: sides where bleed is designed (a cord hung from above, corner sprigs); they aren't checked.
 - off-frame: an object touching the frame edge in any frame. Each side is compared with its own smoothed ground (so paper
   grain, cloth weave, vignettes and lighting gradients don't count); only solid runs that stand out from it do. --bg forces a flat ground.
 - audio: RMS of the last and first 20 ms within ~2 dB, and the sample step at the seam.
@@ -10,6 +12,7 @@ import sys, glob, wave, argparse
 import numpy as np
 from PIL import Image
 ap = argparse.ArgumentParser(); ap.add_argument('frames'); ap.add_argument('--original'); ap.add_argument('--audio'); ap.add_argument('--bg')
+ap.add_argument('--allow', default='', help='sides with designed bleed, e.g. top or top,left (a cord from above, corner sprigs)')
 a = ap.parse_args()
 fs = sorted(glob.glob(a.frames + '/*.png')); ok = True
 ld = lambda p: np.asarray(Image.open(p).convert('RGB'), dtype=np.float32)
@@ -33,8 +36,9 @@ def side_fail(strip, fixed):
 bad = []
 for p in fs[::3]:
     im = ld(p)
-    sides = [im[:3], im[-3:], im[:, :3].transpose(1, 0, 2), im[:, -3:].transpose(1, 0, 2)]
-    if any(side_fail(sd, fixed_bg) for sd in sides): bad.append(p.split('/')[-1])
+    sides = {'top': im[:3], 'bottom': im[-3:], 'left': im[:, :3].transpose(1, 0, 2), 'right': im[:, -3:].transpose(1, 0, 2)}
+    allow = set(x.strip() for x in a.allow.split(',') if x.strip())
+    if any(side_fail(sd, fixed_bg) for k, sd in sides.items() if k not in allow): bad.append(p.split('/')[-1])
 print('off-frame', 'PASS' if not bad else 'FAIL at ' + ', '.join(bad[:8])); ok &= not bad
 if a.audio:
     w = wave.open(a.audio); sr = w.getframerate(); x = np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, w.getnchannels())[:, 0] / 32767

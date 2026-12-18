@@ -106,9 +106,10 @@ class Foley:
         self.busy = []                                          # one hand, one needle, one pair of scissors: see one_tool()
         for e in ev:
             big = e['kind'] != 'global' and e['peak'] > 6 * ref and sc.get('source') != 'page'   # only pixels mistake a fade for a mark
-            lvl = 1.0 if e['kind'] == 'global' or big else float(np.clip(np.sqrt(e['peak'] / ref), 0, 2.2)) / 1.5
+            lvl = e.get('level', .6) if e['kind'] == 'global' or big else float(np.clip(np.sqrt(e['peak'] / ref), 0, 2.2)) / 1.5
             if e['kind'] == 'motion': sig, at = self.motion(e)
-            elif e['kind'] == 'global' or big: sig, at = self.process(e)
+            elif e['kind'] == 'global' or big:
+                sig, at = self.process(e); sig = None if sig is None else sig * lvl / .6
             elif e['kind'] == 'tap':
                 if lvl < min_level: continue
                 sig, at = self.tap(e, lvl)

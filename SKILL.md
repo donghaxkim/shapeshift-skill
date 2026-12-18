@@ -26,7 +26,7 @@ Ask for, in this order of preference: the logo as SVG; the company's website (th
 
 ## Workflow
 
-Keep a task list. Spend the time on ideas and craft, not on rendering. Steps marked *parallel* go to subagents when you can start them; when you can't, do them yourself in the same order and say in the delivery note which ones were not independent.
+Keep a task list. Spend the time on ideas and craft, not on rendering. In a batch of runs, give each run its own snapshot of the skill (copy the folder) so a change made mid-batch doesn't change a run under it; log the commit in the note. When a batch fixes the kit, the three directions differ in object and in that kit's idiom (for block print: multi-block nianhua, white-line, two-ink) instead of in style. Steps marked *parallel* go to subagents when you can start them; when you can't, do them yourself in the same order and say in the delivery note which ones were not independent.
 
 1. **Read the mark and the brand world** (`references/read-the-mark.md`). First run `python3 scripts/logo_prep.py logo.svg kits/logos/<name>`: every style kit reads the logo from it (parts, holes, colour, background, stroke width). The mark's construction (parts, angles, radii, gaps, stroke weight) and three observations true of no other logo. Then the brand world: the website's ground colour, brand colours, type, imagery, the brief's register ("premium", "playful"). The opening frame uses the brand's real ground.
 
@@ -76,7 +76,7 @@ Recipes are in `references/styles.md`. Deliver code where the style allows, and 
 - **The occasion reads with the sound off at thumbnail size.** Glow, bokeh and sparkle can finish a frame but never carry the occasion.
 - **Original logo first** on its real brand ground, ~0.5–0.8 s; the occasion by ~2 s; the themed hold longest.
 - **The hold is alive.** A themed hold that only sits there reads as a still that froze. Give it one slow secondary motion from the occasion or the medium (a lantern sways, light travels along engraved lines, snow keeps falling, ink keeps soaking, a stitch catches the light), small enough that the mark stays exact.
-- **The mark fills the frame.** At the hold the themed form, logo included, spans about 60–75 % of the frame's shorter side; a thin or wide mark with small props must not float in empty paper. Measure its bounding box on the hero frame.
+- **The mark fills the frame.** At the hold the themed form, logo included, spans about 60–75 % of the frame's shorter side; a thin or wide mark with small props must not float in empty paper. Measure the main body's bounding box on the hero frame (hanging cords and tassels may run past it). To make room, scale the mark only uniformly (`L.scaled(s, cx, cy)`), never re-proportion it.
 - **Motion with a cause**: asymmetric easing by role, 2–4 frame overlaps, one lead action at a time; the action is the occasion's ritual or the style's making.
 - **Approval is never self-approval** when a person or a fresh reviewer is available.
 

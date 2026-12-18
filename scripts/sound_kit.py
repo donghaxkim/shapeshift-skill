@@ -7,7 +7,7 @@
 
 Every envelope wraps around the loop ((t - at) % T) and the reverb is circular, so tails cross the seam.
 Pick the palette from the idea and the art style (references/sound.md), not from the occasion alone:
-    k.pluck, k.marimba, k.glass, k.musicbox, k.kalimba, k.piano, k.bowed, k.bell (tuned voices)
+    k.pluck, k.marimba, k.glass, k.musicbox, k.kalimba, k.piano, k.bowed, k.bell, k.gong (tuned voices)
     k.paper, k.pencil, k.brush, k.ceramic, k.felt, k.match, k.crackle, k.click, k.thump, k.swish (materials)
     scale('D', 'dorian') gives frequencies; vary root, mode, tempo and register between pieces.
 Notes: write an original figure, never a melody from a song or carol.
@@ -72,6 +72,13 @@ class Kit:
     def piano(self, f, at, g=.15):
         x = self._partials(f, at, g, tuple((k, 1 / k ** 1.3, 1.6 / k ** .6) for k in range(1, 8)), 3.0)
         return x + self.place(self.hp(self.rng.normal(0, 1, 1200), .5) * np.exp(-np.arange(1200) / 150) * g * .15, at)
+    def gong(self, f, at, g=.25, tail=2.6):
+        """A chau gong: inharmonic partials with a slow bloom (the higher ones swell after the strike) and a long tail."""
+        tt = self._tt(tail + .3); x = np.zeros_like(tt)
+        for r, a, d, bloom in ((1, 1, tail, .0), (1.48, .55, tail * .7, .08), (2.05, .45, tail * .55, .15), (2.68, .3, tail * .4, .25), (3.2, .22, tail * .3, .3)):
+            x += np.sin(2 * np.pi * f * r * tt * (1 + .004 * np.exp(-tt / .4))) * a * np.exp(-tt / d) * (1 - np.exp(-tt / max(bloom, .003)))
+        hit = self.lp(self.rng.normal(0, 1, len(tt)), .9) * np.exp(-tt / .02) * .3
+        return self.place((x + hit) * g, at)
     def bowed(self, f, a, b, g=.06, vib=5.0):
         """A sustained bowed string or voice from a to b, with vibrato and a soft bow-noise."""
         w = self.ss((self.t - a) / .3) * (1 - self.ss((self.t - b) / .4)); ph = 2 * np.pi * f * self.t + .004 * f * np.sin(2 * np.pi * vib * self.t) / vib
@@ -143,8 +150,10 @@ class Kit:
                 fo *= 10 ** ((self.lufs(st) + foley_db - music_db - self.lufs(fo)) / 20)
             st = st + fo
         lim = 10 ** (tp / 20)
-        for _ in range(3):                                   # loudness up, peaks held by a 3 ms look-ahead limiter
-            st = st * 10 ** ((lufs - self.lufs(st)) / 20); st = self.limit(st, lim * .94)
+        for _ in range(8):                                   # loudness up, peaks held by a 3 ms look-ahead limiter
+            err = lufs - self.lufs(st)
+            if abs(err) < .3: break
+            st = self.limit(st * 10 ** (err / 20), lim * .94)
         up = np.abs(np.fft.irfft(np.fft.rfft(st, axis=0), 4 * self.N, axis=0)).max() * 4   # 4x oversampled true peak
         if up > lim: st = st * lim / up
         with wave.open(path, 'wb') as f:

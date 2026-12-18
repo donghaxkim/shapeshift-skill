@@ -28,3 +28,8 @@ QA:       the frames to check (t=0, every handoff ±2 frames, hero, seam) and wh
 | clean | one shared dimension reused everywhere; ≤ 4 colours per frame; one accent |
 | snappy | arrivals 0.25–0.4 s on a long-tail ease-out; exits 40–50 % shorter |
 | festive | the occasion's colour code on the hero + one ritual action, not more props |
+
+## Sound line in the SPEC
+Kit voice and variant (`--tool`), the occasion signature (one), the lead instrument, key and mode, and the **foley level**
+against the music (`Kit.write(..., foley_db=)`): about −7 dB when the music leads, −3 to 0 dB when the sound of the making is
+the point (a cut, a press, a seal). Declare the page's process passes and the hold's motion with `kits/score.js`.

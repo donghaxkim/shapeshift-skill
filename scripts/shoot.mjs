@@ -13,7 +13,12 @@ if(!page||!mode){ console.error('usage: see header'); process.exit(1); }
 // page may carry a query or hash (demo-logo.html?logo=name): kept, with still added
 const m=page.match(/^([^?#]*)(\?[^#]*)?(#.*)?$/); const url='file://'+path.resolve(m[1])+(m[2]?m[2]+'&still':'?still')+(m[3]||'');
 const b=await chromium.launch(); const set=async(pg,t)=>pg.evaluate(t=>window.__setT(t),t);
-const open=async s=>{ const pg=await b.newPage({viewport:{width:s,height:s}}); await pg.goto(url); await pg.waitForFunction(()=>typeof window.__setT==='function'); return pg; };
+const open=async s=>{ const pg=await b.newPage({viewport:{width:s,height:s}});
+  pg.on('pageerror',e=>console.error('page error:',e.message)); pg.on('requestfailed',r=>console.error('failed to load:',r.url()));
+  await pg.goto(url);
+  try{ await pg.waitForFunction(()=>typeof window.__setT==='function',null,{timeout:15000}); }
+  catch(e){ console.error('window.__setT never appeared (a script failed to load or threw: see the errors above)'); await b.close(); process.exit(1); }
+  return pg; };
 if(mode==='frames'){ const s=+(sz||1080), fps=+(fpsArg||24); fs.mkdirSync(out,{recursive:true}); const pg=await open(s);
   for(let f=0;f<+arg;f++){ await set(pg,f/fps); await pg.screenshot({path:`${out}/${String(f).padStart(4,'0')}.png`}); } }
 else if(mode==='still'){ const pg=await open(+(sz||1080)); await set(pg,+arg); await pg.screenshot({path:out}); }
