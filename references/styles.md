@@ -1,6 +1,6 @@
 # Art styles: how to make it look authored
 
-Any art style is allowed: a made object (paper, glass, felt, clay), something drawn or painted (pencil sketch, ink, gouache, watercolour, charcoal), something printed (riso, linocut), or something filmed or rendered. The only thing never allowed is **clip-art**: generic vector shapes with flat fills or glossy gradients and an outer glow, the look of a stock icon or a stock 3D asset, where no hand, tool or material can be felt.
+Any art style is allowed: a made object (paper, glass, felt, clay), something drawn or painted (pencil sketch, ink, gouache, watercolour, charcoal), something printed (linocut, woodblock, engraving), or something filmed or rendered. The only thing never allowed is **clip-art**: generic vector shapes with flat fills or glossy gradients and an outer glow, the look of a stock icon or a stock 3D asset, where no hand, tool or material can be felt.
 
 Clip-art comes from three missing things: no surface (paper, cloth, wall, glass), no consistent light or mark-making that follows a rule, and no motion that follows how the style is made. Every style below fixes all three in its own way. Pick one, write its rules into the SPEC, and make every element obey them, transitions included.
 
@@ -28,8 +28,6 @@ A sketch or paint style is just as valid as a photoreal one; it has its own rule
 ## The media
 **Cut / layered paper.** 3–6 flat layers, matte palette; each layer a tight shadow that grows with depth (e.g. `drop-shadow(0 2px 1px rgba(0,0,0,.25)) drop-shadow(0 6px 8px rgba(0,0,0,.15))`, larger offsets per depth); slightly rough edges (feTurbulence ~0.04, 3 octaves → feDisplacementMap 2–4); fibre grain multiplied on top. Moves: layers lift with stagger, the shadow grows and softens as a layer rises, settles with a tiny overshoot; parallax per layer; never rubbery morphing. [Codrops feTurbulence](https://tympanus.net/codrops/2019/02/19/svg-filter-effects-creating-texture-with-feturbulence/), [Josh Comeau shadows](https://joshwcomeau.com/css/designing-shadows/)
 
-**Risograph / screen print.** 2–3 spot inks (often fluorescent) on off-white; multiply overprint makes a third colour; plates misregistered 1–4 px; halftone dots and patchy coverage. Code: a fragment shader, one halftone grid per plate (rotated), each offset, multiplied over the paper; hash-noise grain. Moves: plates print in one by one and slide into near-register; offsets jitter at 8–12 fps. [Codrops riso WebGL](https://tympanus.net/codrops/2024/06/27/digital-meets-physical-risograph-printing-with-webgl/), [Maxime Heckel halftone](https://blog.maximeheckel.com/posts/shades-of-halftone/)
-
 **Linocut / woodblock.** One or two inks; solid ink with carved white gouges; hatching that follows the form; speckled uneven ink; rough edges. Code: the logo as a mask filled with directional stripes whose width follows luminance; thresholded-noise speckle; fine edge displacement. Moves: a brayer or press reveal (a noisy-edged wipe), carving cut by cut, ink flicker once. [pmndrs linocut](https://deploy-preview-1259--postprocessing-tresjs.netlify.app/api/pmndrs/linocut)
 
 **Claymation / stop-motion.** Soft rounded bevels, warm subsurface-like shading, fingerprints and bumps, a soft contact shadow, the "boil". Code: three.js `MeshMatcapMaterial` with a clay matcap on extruded geometry plus vertex noise; in 2D, radial gradient + inner shadow + noise bump. Boil: change the noise seed every 2 frames. Moves: quantise to 12 fps (`Math.floor(t*12)/12`); squash on landing; poses pop. [three.js matcap](https://threejs.org/docs/pages/MeshMatcapMaterial.html)
@@ -55,10 +53,10 @@ A sketch or paint style is just as valid as a photoreal one; it has its own rule
 **Photoreal (Blender).** When the brand or occasion asks for a filmed, physical look. Camera solved so the logo's silhouette is exact at rest; light for the material (strip softboxes for mirrors); AgX; denoise; motion blur; one finish over the whole frame. Needs a GPU for a fast turnaround (CPU: 20–45 s per 1080 frame).
 
 ## Cost on CPU (cheapest first)
-SVG/Canvas with baked textures (paper, felt, watercolour, 2D origami) → matcap three.js (clay, chrome, ceramic) → one fullscreen shader (riso, linocut, stained glass) → bloom (neon) → transmission glass (fake with an SDF where you can).
+SVG/Canvas with baked textures (paper, felt, watercolour, 2D origami) → matcap three.js (clay, chrome, ceramic) → one fullscreen shader (linocut, stained glass) → bloom (neon) → transmission glass (fake with an SDF where you can).
 
 ## Matching style to brand
-- Flat, geometric tech marks: cut paper with real depth, screen print/riso, enamel, felt, origami, chrome, isometric. The mark's flatness becomes the material's flatness.
+- Flat, geometric tech marks: cut paper with real depth, enamel, felt, origami, chrome, isometric. The mark's flatness becomes the material's flatness.
 - "Premium": light and material with restraint: lacquer, glass, metal, lit paper, photoreal; few colours, real shadows, slow settles.
 - "Playful": felt, clay, stop-motion, paper with bounce, marker or crayon.
 - "Editorial", "thoughtful", research or design-led brands: pencil sketch, ink, engraving, gouache.

@@ -20,8 +20,8 @@ Numbers (luminance, measured only where something is drawn: pixels that differ f
               detail to lose) but have little texture, so this guards the other failure, clip-art. PASS >= 0.07.
               Cut paper is the exception: its marks are flat facets and shade, so judge it by legibility and by eye.
 A frame passes when both pass (exit code 0 only if every frame passes).
-Calibrated on the eight kits' props sheets (640 px renders, kits/README.md): the old fine-mark sheets scored
-legibility 0.50-0.69 (engraving 0.50, risograph 0.58, pencil 0.60, block print 0.55); after the mark rule they score
+Calibrated on the kits' props sheets (640 px renders, kits/README.md): the old fine-mark sheets scored
+legibility 0.50-0.69 (engraving 0.50, pencil 0.60, block print 0.55); after the mark rule they score
 0.55-0.75, and by eye a sheet at 0.60+ shows separate marks at 160 px while one under 0.55 reads as tone.
 """
 import argparse, json, os, sys

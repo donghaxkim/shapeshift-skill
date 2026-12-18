@@ -14,7 +14,7 @@ Notation: BP = band-pass (2nd-order unless stated), LP/HP = Butterworth, fc = cu
    - Resonant colour: 1–3 parallel BP "resons", fc_i(t) = fc_i0·(0.75+0.5·v_n), Q 0.7–4.
    - Gain envelope: g(t)=√(v_n·p) smoothed with a 10–20 ms one-pole.
    - Real scrapers don't follow the surface perfectly: limit sharp profile curvature (tanh soft-clip on the profile's 2nd derivative, or a 5-sample Gaussian smoothing at 44.1 kHz ≈ 6 samples at 48 kHz) or it sounds "unrealistically rough" (Agarwal et al. scraping model).
-2. **Particle/impulse train (granular)** — Cook's PhISEM: a stochastic event process where each event adds a short exponentially-decaying noise burst into a shared energy envelope, and the sum is run through the object's resonances. Use for: paper tooth grains, gouge chips, needle punches, dither pixels, riso drum ink texture, scissors fibre tearing. Parameters: event rate λ (Hz, Poisson), burst decay τ (ms), amplitude distribution (log-normal σ≈0.4–0.6), resonator bank.
+2. **Particle/impulse train (granular)** — Cook's PhISEM: a stochastic event process where each event adds a short exponentially-decaying noise burst into a shared energy envelope, and the sum is run through the object's resonances. Use for: paper tooth grains, gouge chips, needle punches, dither pixels, scissors fibre tearing. Parameters: event rate λ (Hz, Poisson), burst decay τ (ms), amplitude distribution (log-normal σ≈0.4–0.6), resonator bank.
    - Scratching vs rubbing perceptually differs by impulse statistics: scratching = sparser, larger, more irregular impacts; rubbing = dense, small, smooth distribution (Conan et al.). So: "dry/rough/hard press" → lower λ, higher amplitude variance; "smooth/wet/light" → higher λ, lower variance, lower level.
 3. **Modal impact (discrete)** — sum of damped sinusoids y=Σ a_n e^(−d_n t) sin(2π f_n t) (FoleyAutomatic modal model). Use for: pencil tap/lift tick, seal stamp thud, press platen, scissors pivot click, needle hitting hoop, keyboard/relay ticks. 3–8 modes is enough. Excite with a 0.5–2 ms noise or half-sine "contact" pulse (harder material → shorter pulse → brighter).
 
@@ -30,7 +30,7 @@ Notation: BP = band-pass (2nd-order unless stated), LP/HP = Butterworth, fc = cu
 | x position | equal-power pan, θ = (x/W)·π/2, scaled to ±0.35 width (not hard L/R) |
 | y position | optional: tiny brightness tilt (top = +1 dB at 4 kHz) — keep subtle |
 | discrete mark (dot, stitch, snip, pixel) | one event per mark, timed to the frame the mark appears |
-| stroke index / layer | slow variation of base timbre per layer (e.g. different riso colour pass = slightly different drum pitch) |
+| stroke index / layer | slow variation of base timbre per layer (e.g. a different colour pass = slightly different timbre) |
 
 ### 0.3 Sync to animation (24–60 fps)
 - Compute events in **seconds from stroke data**, not in frames; quantising to frames (41.7 ms at 24 fps) smears rhythm. Place continuous-layer envelopes at sample resolution using interpolated stroke speed.
@@ -166,36 +166,6 @@ Notation: BP = band-pass (2nd-order unless stated), LP/HP = Butterworth, fc = cu
 
 ---
 
-## 4. Risograph
-
-**What it sounds like.** A stencil duplicator: a rhythmic mechanical "chunk-whirr" per sheet. The ink drum rotates once per sheet (speeds 60–150 ppm → 1–2.5 Hz cycle), with a pressure roller pressing paper against the drum. Components: motor whir (fundamental ~ 90–140 Hz with gear-mesh harmonics 400–1200 Hz), a per-sheet "fwip" paper feed (pickup roller grabbing, 80–150 ms airy paper slide 1–6 kHz), a dull clack/thump of the pressure roller and the separation claw (low-mid, 200–600 Hz, short), and the paper landing in the tray (soft flap). The ink drum gives a slightly sticky hiss as paper separates from the inked screen. Each colour pass = whole run again with a different drum (in reality drum swap: a clunky latch & slide). Machine has a startup (spin-up whine, pitch glide up over 0.5–1 s) and a wind-down. A malfunction-ish "dry whistle" exists when the drum can't pull ink—avoid it.
-
-**Mapping (riso is machine-driven, not hand-stroke-driven)**
-| Animation event | Synthesis |
-|---|---|
-| colour pass start | spin-up: motor sine-cluster glide 60 %→100 % over 600 ms; drum latch clack before it |
-| per-pass "sheet" reveal or scanline sweep | one cycle: feed fwip → drum thump → sticky separation hiss → tray flap |
-| sweep speed (rows/s) | motor pitch and cycle rate (ppm) scale together, ±15 % |
-| colour index | drum pitch offset per colour (e.g. ×1.00, ×1.04, ×0.97) + slight timbre change (BP centre) |
-| ink coverage on that pass (fraction of pixels) | separation hiss level ∝ coverage (−24 → −14 dB) |
-| misregistration shake (if animated) | short rattle: 3–5 clacks, 25 ms apart |
-| pass end | wind-down glide 100 %→40 %, 400 ms, LP closing 4 → 1 kHz |
-
-**Recipe**
-- Motor: sum of sines f0 = 110 Hz and harmonics 2,3,5 (−6,−12,−18 dB) + gear mesh band: noise BP 800 Hz Q 6 AM-modulated at f0, −20 dB; slight 0.3 % random-walk pitch drift; HP 60 Hz. Integer cycles per loop for seamless loops.
-- Drum rotation: soft periodic swish (pink noise BP 1.8 kHz Q 0.7) amplitude-modulated at drum rate with 60 % depth, −22 dB.
-- Feed fwip: noise burst 120 ms, BP sweep 1.5→4 kHz Q 1, attack 10 ms, decay 80 ms, −14 dB.
-- Drum/pressure thump: modal 180 / 420 / 950 Hz, decays 35/20/12 ms; excitation 3 ms; −10 dB.
-- Separation hiss: grains λ 2500 Hz decay 0.3 ms HP 3 kHz, 150–250 ms, −18 dB (tacky ink).
-- Tray flap: 40 ms LP noise 2 kHz + modal 260 Hz decay 30 ms, −18 dB.
-- Per-cycle variation ±3 % timing, ±1.5 dB; the machine is regular — keep timing CV ≤ 0.03 (it *should* be rhythmic, unlike hand media).
-
-**Ambient.** Constant low motor hum bed during the whole sequence (−32 dB), plus room tone. Paper stack riffle at very start (fan-through: grains λ 40 Hz of 15 ms paper flaps, 500 ms).
-**Process pass.** Final sheet ejected into tray + the "reveal": a stack being squared (2–3 soft paper-edge knocks on table: modal 140/330 Hz, 50 ms) is a satisfying button.
-**Fake if:** sounds like an inkjet (high stepper whine, zips) or laser printer (fan noise); no rhythm; rhythm not locked to the visible pass sweep.
-
----
-
 ## 5. Embroidery
 
 **What it sounds like.** Hand embroidery on a hoop: the hoop acts like a small drum — fabric is taut, so a needle **punch** produces a tiny, dull "tuk"/pop (membrane resonance, 300–1200 Hz depending on tension and hoop size) with a crisp prick at the very front (needle tip piercing weave fibres, 3–6 kHz, 1–2 ms). Then the **thread pull**: a smooth, airy, slightly squeaky friction "zzzip/shhhh" as floss slides through the hole and over fabric, 200–600 ms, rising in pitch/brightness toward the end as it speeds up, ending in a soft tug as it tightens (low "thup" + slight fabric membrane bloom). Satin stitch = rapid alternating punch-from-back/punch-from-front: pairs of pops and short pulls at 1.5–4 Hz. Running/back stitch = several punches loaded on the needle then one long pull. French knot = wrap (tiny metallic-thread rubs) + gentle long pull + soft pop. Machine embroidery (alternative): fast motor + needle bar clatter at 10–20 Hz with a mechanical tick per stitch.
@@ -322,7 +292,6 @@ Digital-native: the "medium" sound is the device. Choose sub-variant by look; al
 | pencil | pink friction + fine grains | BP 2.8 kHz Q1.2 | 300–1200 Hz | tap, 3–5 ms | flick, 20–40 ms | −24 dBFS | crumbs blow / paper lift |
 | ink-brush | brown wet friction → dry grains | LP 3.5 kHz → 8 kHz dry | 80–580 Hz (dry) | soft 12–20 ms | flick 30–60 ms | −30 dBFS | seal stamp thud + peel |
 | block-print | crunchy gouge grains | BP 0.9–1.5 kHz | 60–360 Hz | bite 8–15 ms | chip pop | −22 dBFS | brayer crackle → press → peel |
-| risograph | periodic machine cycle | motor 110 Hz + feed 1.5–4 kHz | n/a (cycle 1–2.5 Hz) | spin-up 600 ms | wind-down 400 ms | −22 dBFS | tray stack knock |
 | embroidery | membrane pop + thread pull | pop 450–900 Hz; pull 2.2 kHz | per stitch | prick 1.5 ms | tug | −24 dBFS | fabric thump + snip |
 | cut-paper | snip cycles / knife score | 3–5.5 kHz | 2500 (fibre) | 2 ms | pivot click | −22 dBFS | unfold crackle + slap |
 | engraving | bright scrape + shared plate modes | BP 3.8–7 kHz | chatter 80–200 Hz | bite 4 ms | burr flick + ring | −28 dBFS | press crank/ratchet + damp peel |
@@ -338,7 +307,6 @@ Digital-native: the "medium" sound is the device. Choose sub-variant by look; al
 - Friction/bowed models (Rath/Rocchesso lineage, elasto-plastic friction): https://air.unimi.it/retrieve/dfa8b99e-e58d-748b-e053-3a05fe0a3a96/serafin_smac03.pdf ; https://www.mdpi.com/2076-3417/6/7/192
 - Andy Farnell — Designing Sound (MIT Press), practicals: https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical34.html
 - Scissors-on-paper sound description: https://soundcy.com/article/how-would-you-describe-the-sound-of-scissors-cutting
-- Riso drum "dry whistle" (malfunction noise to avoid): https://www.copytechnet.com/forums/digital-duplicators/170843-riso-rz-drum-whistle-noise-black-ink.html ; Riso background: https://en.wikipedia.org/wiki/Risograph
 - Pencil foley reference libraries: https://floraphonic.itch.io/pencil-write-and-draw-foley ; https://freesound.org/s/130462
 - Linocut process reference: https://instructables.com/Making-a-Linocut-Print-From-Start-to-Finish
 - Punch needle / embroidery reference: https://Www.Wikipedia.org/wiki/Punch_needle

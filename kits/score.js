@@ -1,7 +1,7 @@
 // Score: the page tells the sound what it draws, exactly (no guessing from pixels).
 //
 //   <script src="../score.js"></script>          (after the kit and its props)
-//   Loaded after the kit scripts, it wraps every kit you make (InkBrush(...), CutPaper(...), Riso.props(...)) and its
+//   Loaded after the kit scripts, it wraps every kit you make (InkBrush(...), CutPaper(...)) and its
 //   props automatically: each piece or primitive drawn with {progress} (or o.p / o.grow) is recorded. By hand:
 //   Score.wrap(obj, {only:['stroke','seal'], kind:{seal:'tap'}})
 //   function render(t){ Score.frame(t); ...draw... }
@@ -63,10 +63,10 @@
     obj.__scored = true; return obj;
   };
   // Loaded after the kits, it wraps them: every kit made from now on, and its props, is recorded with no page code.
-  ['BlockPrint', 'CutPaper', 'Dither', 'Embroidery', 'Engraving', 'InkBrush', 'Pencil', 'Riso'].forEach(name => {
+  ['BlockPrint', 'CutPaper', 'Dither', 'Embroidery', 'Engraving', 'InkBrush', 'Pencil'].forEach(name => {
     const F = window[name]; if (typeof F !== 'function' || F.__scored) return;
     const W = function (...a) { const k = F.apply(this, a); if (k && typeof k === 'object') { S.wrap(k); if (k.props && typeof k.props === 'object') S.wrap(k.props); } return k; };
-    Object.keys(F).forEach(key => {                 // static helpers, e.g. Riso.props(R) returning a props object
+    Object.keys(F).forEach(key => {                 // static helpers that return a props object
       const g = F[key]; W[key] = typeof g === 'function' ? function (...a) { const r = g.apply(this, a); return r && typeof r === 'object' && !Array.isArray(r) ? S.wrap(r) : r; } : g; });
     W.__scored = true; window[name] = W;
   });

@@ -19,7 +19,6 @@ What each kit sounds like (recipes, numbers and sources in `references/sound-res
 | pencil | graphite over paper tooth: hiss + tooth grains, both read faster with speed; landing tap, lift flick, catch at each reversal; eraser rub on the return | lead tap | paper settled | |
 | ink-brush | soft velvety wet sweep that turns scratchy (dry-brush grains) as the brush unloads; soft press, tip flick | dab; a big tap is the **seal**: dull stone thud on felt + tacky peel | ink soaking out | |
 | block-print | gouge crunch through lino (irregular chunky grains), deeper = lower; chip pops at the exit | chisel knock in the block | brayer's tacky crackle over the roll → press thump → peel | |
-| risograph | one machine for the whole piece: all printing joins one run per pass; motor spin-up, a sheet per drum turn (feed fwip, drum clack, ink separation hiss), wind-down | (joins the run) | full pass + stack knock | |
 | embroidery | stitch by stitch along the line, one needle: prick + taut-hoop membrane pop, then the thread drawn through (rising), tug | one stitch | fabric drummed taut + thread snip | |
 | cut-paper | scissors: a snip per blade length (shear + fibre crunch + pivot click), one blade; or a knife's thin rasp | snip | layer lifts (clustered rustle) and lands | `scissors`, `knife` |
 | engraving | burin through copper: thin pitched scrape with stick-slip chatter, burr flick; **one shared plate** rings under every cut | burr tick | press: grind, star-wheel ratchet, damp peel | `copper`, `steel` |

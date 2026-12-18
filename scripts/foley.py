@@ -4,7 +4,7 @@
     from sound_kit import Kit, scale
     from foley import Foley
     k = Kit(T=6.0)
-    fx = Foley(k, 'pencil', seed=3)          # pencil, ink-brush, block-print, risograph, embroidery, cut-paper, engraving, dither
+    fx = Foley(k, 'pencil', seed=3)          # pencil, ink-brush, block-print, embroidery, cut-paper, engraving, dither
     mat = fx.score('score.json')             # stereo (N, 2), dry, close-miked
     music = k.marimba(scale('D', 'dorian')[4], 2.3) + ...   # the tuned layer, mono or stereo
     k.write('sound.wav', music, foley=mat)   # music gets the room; foley a short desk ambience; master -14 LUFS
@@ -24,7 +24,7 @@ import json
 import numpy as np
 from scipy.signal import butter, sosfilt, lfilter
 
-STYLES = ('pencil', 'ink-brush', 'block-print', 'risograph', 'embroidery', 'cut-paper', 'engraving', 'dither')
+STYLES = ('pencil', 'ink-brush', 'block-print', 'embroidery', 'cut-paper', 'engraving', 'dither')
 
 
 class Foley:
@@ -99,7 +99,6 @@ class Foley:
         """Render a stroke score (path or dict) to dry stereo foley (N, 2)."""
         sc = json.load(open(src)) if isinstance(src, str) else src
         ev = sc['events']; self.out = out = np.zeros((self.N, 2))
-        if self.style == 'risograph': ev = self.one_machine(ev)
         pk = np.array([e['peak'] for e in ev if e['kind'] != 'global'] or [1.0])
         self.ref = ref = float(np.percentile(pk, 75)); self.vref = float(np.percentile(
             [np.median(np.array(e['samples'])[:, 3]) for e in ev if e['kind'] == 'stroke'] or [1.0], 60)) or 1.0
@@ -121,16 +120,6 @@ class Foley:
         if handling: out += self.bed()
         return out
 
-    def one_machine(self, ev, gap=.5):
-        """A riso is one machine: every printing mark joins one run per pass (gaps < 0.5 s merge), never a motor per mark."""
-        keep = [e for e in ev if e['kind'] == 'global']; runs = []
-        for e in sorted((e for e in ev if e['kind'] in ('stroke', 'tap') and e.get('sign', 1) > 0), key=lambda e: e['t0']):
-            if runs and e['t0'] - runs[-1]['t1'] < gap:
-                r = runs[-1]; r['t1'] = max(r['t1'], e['t1']); r['peak'] = max(r['peak'], e['peak']); r['xs'].append(self.xpan(e))
-            else: runs.append(dict(kind='stroke', sign=1, t0=e['t0'], t1=e['t1'], peak=e['peak'], xs=[self.xpan(e)], turns=[]))
-        for r in runs:
-            x = float(np.mean(r.pop('xs'))); r['samples'] = [[r['t0'], x, .5, 0, r['peak']], [r['t1'], x, .5, 0, r['peak']]]
-        return keep + runs
     def one_tool(self, ts, gap):
         """Keep only tool actions at least `gap` s from any already placed: a single needle or blade can't overlap itself."""
         keep = []
@@ -150,7 +139,7 @@ class Foley:
     def shared(self, out): return out
     def motion(self, e):
         """Ink moving, not being made (a sway, drifting flakes): the medium handled, very quietly. Silent for machines."""
-        if self.style in ('risograph', 'dither'): return None, 0
+        if self.style == 'dither': return None, 0
         d = max(.2, e['t1'] - e['t0']); n = int((d + .2) * self.sr)
         x = self.lp(self.pink(n, 1.8), 1500 if self.style in ('ink-brush', 'embroidery') else 3000) * self.ad(n, d * .3, d * .5)
         return x * .012, e['t0']
@@ -266,31 +255,6 @@ class Foley:
             return x * env * .05, e['t0']
         pl = self.hp(self.grains(np.linspace(300, 2000, n), n, self.burst(.002, 1800, 9000, .0005), .5), 1800)
         return pl * np.sin(np.linspace(0, np.pi, n)) ** .7 * .07, e['t0']
-
-    # ================= risograph: the machine's cycle, locked to the passes =================
-    def _cycle(self, dur, cov=.5, f0=110.):
-        n = int((dur + .5) * self.sr); t = np.arange(n) / self.sr; f0 *= self.r.uniform(.97, 1.03)
-        spin = np.clip(t / .6, 0, 1); env = spin * np.clip((dur + .4 - t) / .4, 0, 1)
-        fr = f0 * (.6 + .4 * spin); ph = 2 * np.pi * np.cumsum(fr) / self.sr
-        motor = sum(10 ** (g / 20) * np.sin(h * ph) for h, g in ((1, 0), (2, -6), (3, -12), (5, -18)))
-        gear = self.res(self._n(n), 800, 6) * (1 + np.sin(ph)) * .15
-        drum = self.vbp(self.pink(n), np.full(n, 1800.), .7) * (1 - .6 * np.sin(np.pi * 1.6 * t) ** 2) * .35
-        x = (motor * .25 + gear + drum) * env * .3
-        per = 1 / 1.6
-        for k in np.arange(.3, dur, per):                                               # one sheet per drum turn
-            j = int(k * self.sr); m = int(.12 * self.sr)
-            fw = self.vbp(self._n(m), np.linspace(1500, 4000, m), 1) * self.ad(m, .01, .05) * .2
-            cl = self.modal([(180, .035, 0), (420, .02, -4), (950, .012, -8)], .003) * .3
-            sh = self.hp(self.grains(2500, int(.2 * self.sr), self.burst(.0015, 3000, 12000, .0003)), 3000) * np.linspace(1, 0, int(.2 * self.sr)) * .05 * (.4 + cov)
-            for s, o in ((fw, 0), (cl, int(.1 * self.sr)), (sh, int(.13 * self.sr))):
-                if j + o < n: x[j + o:j + o + len(s)] += s[:n - j - o]
-        return x
-    def _stroke_risograph(self, e, lvl): return self._cycle(max(.6, e['t1'] - e['t0']), lvl) * .5, e['t0'] - .3
-    def _tap_risograph(self, e, lvl): return None, 0
-    def _process_risograph(self, e):
-        x = self._cycle(max(.8, e['t1'] - e['t0']), 1.0) * .8
-        knock = self.modal([(140, .05, 0), (330, .03, -4)], .004) * .3; j = len(x) - int(.3 * self.sr)
-        x[j:j + len(knock)] += knock[:len(x) - j]; return x, e['t0'] - .3
 
     # ================= embroidery: needle through a taut hoop, thread drawn through =================
     def _stitch(self, ell=.04, front=True):
