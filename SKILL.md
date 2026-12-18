@@ -18,6 +18,7 @@ Tested blind, earlier versions failed in three ways:
 
 - **Direction pick (default: on).** Before designing anything, offer the person three directions as a multiple-choice question in words and build only the one they choose. This is the cheapest place to catch a weak idea.
 - **Fully automatic (off by default).** Turn it on when the person asks ("fully automatic", "don't ask me", "just make it", "auto"), when the run is scheduled or unattended, or when no person can answer (you are running as a subagent). A fresh reviewer then picks and approves; if none can be started, follow the self-review protocol in `references/review.md` and say so.
+- **Running as a subagent without reviewers.** Subagents usually can't start their own subagents, so every gate would be self-review. Then: pick the direction yourself, but save the three directions, the hero (1080, 160 and 96 px) and the original logo in your work folder, and hand back to the lead with the gates marked *pending*. The lead runs the blind occasion test, brand and craft checks with fresh reviewers (`assets/recognition-prompt.md`, `assets/brand-craft-prompt.md`) and sends fixes back. A run of several pieces is judged side by side by one blind reviewer, never by the pieces' own makers.
 
 ## Inputs
 
@@ -51,7 +52,7 @@ Keep a task list. Spend the time on ideas and craft, not on rendering. Steps mar
 
 9. **Review as a harsh motion director** (`references/review.md`). Film a contact sheet bracketing every handoff and the seam (`scripts/shoot.mjs`). A fresh critic writes P0/P1 fix lines (no scores). Run `scripts/check_loop.py`. Fix every P0; re-shoot what changed.
 
-10. **Sound** (`references/sound.md`): the material layer is read off the finished film, never hand-placed: `scripts/foley_score.py piece.html --style <kit> --T <s>` finds every stroke, tap and process pass and renders the art style's real sound on them (graphite, brush, gouge, needle, scissors, burin, press), in sync, panned to where each mark is. Then a tuned layer from the brand (`scripts/sound_kit.py`), one occasion signature at most, mixed by `Kit.write(..., foley=...)` to −14 LUFS. Check the spectrogram against the score; you cannot hear it, say so.
+10. **Sound** (`references/sound.md`): the material layer comes from the marks themselves, never hand-placed. While building (step 8), load `kits/score.js` and wrap the kit and its props so the page records every mark it draws; then `scripts/foley_score.py piece.html --style <kit> --T <s>` reads that record (or, failing it, the film) for every stroke, tap and process pass and renders the art style's real sound on them (graphite, brush, gouge, needle, scissors, burin, press), in sync, panned to where each mark is. Then a tuned layer from the brand (`scripts/sound_kit.py`), one occasion signature at most, mixed by `Kit.write(..., foley=...)` to −14 LUFS. Check the spectrogram against the score; you cannot hear it, say so.
 
 11. **Deliver**: the animated code, an MP4 with sound (`scripts/make_video.py`), the hero still, the references used, and a short delivery note (the shape reading, idea and style; the directions not built; who approved what; what was measured vs only looked at; whether a classic look was used as fallback; the weakest moment). Append a line to `memory.md`.
 

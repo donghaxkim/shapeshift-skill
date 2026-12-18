@@ -10,7 +10,11 @@ line boil and paper jitter cancel out, then follows each patch of change over ti
   stroke  a front of new ink that lasts and moves (pencil line, brush stroke, burin line, a long cut):
           samples of [t, x, y, speed, amount] drive a continuous friction voice
   tap     a short burst in one place (a stitch, a dot, a gouge chip, a snip, a stamp): one impact
-  global  much of the frame changing at once (the process pass: press, soak, print, reveal, k 0->1)
+  global  much of the frame, or most of the inked mark, changing at once (the process pass: press, soak,
+          print, reveal, the flat logo fading into the medium and back)
+  motion  ink that moves without being made (a hold's sway, drifting snow): a quiet voice, never a mark sound
+A page can declare its own spans as window.__sound = {process:[[a,b]], motion:[[a,b]], quiet:[[a,b]]} (seconds);
+foley_score.py reads it and passes it here (--spans). Declare them: the page knows its timeline better than pixels.
 
 sign +1 = ink being added (making), -1 = removed (the return). x, y are 0..1 (x drives stereo pan);
 speed is frame-widths per second; amount is ink gained per second in that patch (pressure / load).
@@ -25,6 +29,8 @@ ap.add_argument('--grid', type=int, default=64, help='coarse grid size; boil bel
 ap.add_argument('--thr', type=float, default=.012, help='min ink change per cell per frame (0..1)')
 ap.add_argument('--gap', type=float, default=.17, help='a stroke survives this long without new ink (pages drawn on twos or at 8-12 fps)')
 ap.add_argument('--global-frac', type=float, default=.30, help='fraction of cells changing at once that counts as a process pass')
+ap.add_argument('--ink-frac', type=float, default=.45, help='...or this fraction of the inked area changing at once (a whole mark fading flat <-> ink)')
+ap.add_argument('--spans', help='JSON from the page (window.__sound): {"process":[[a,b]],"motion":[[a,b]],"quiet":[[a,b]]} seconds')
 a = ap.parse_args()
 
 files = sorted(glob.glob(os.path.join(a.frames, '*.png')) + glob.glob(os.path.join(a.frames, '*.jpg')))
@@ -49,11 +55,18 @@ cov = np.stack(cov)
 # wrap: the loop's last frame leads into the first
 d = np.roll(cov, -1, 0) - cov                           # change from frame i to i+1
 tracks, live, nid, glob_ev = [], [], 0, []
+spans_in = json.loads(open(a.spans).read()) if a.spans and os.path.exists(a.spans) else (json.loads(a.spans) if a.spans else {})
+inside = lambda t, key: any(x <= t <= y for x, y in spans_in.get(key, []))
+inked = cov > .04                                          # where there is ink in a frame
+balance = np.zeros(N)
 yy, xx = np.mgrid[0:G, 0:G] / (G - 1)
 for i in range(N):
     di = d[i]; m = np.abs(di) > a.thr; frac = m.mean()
     t = (i + 1) * dt % T
-    if frac > a.global_frac:                              # process pass: record and skip tracking this frame
+    if inside(t, 'quiet'): live = []; continue
+    ink_area = (inked[i] | inked[(i + 1) % N]).sum(); ink_frac = m.sum() / max(1, ink_area)
+    tot = np.abs(di[m]).sum(); balance[i] = abs(di[m].sum()) / tot if tot > 0 else 1   # ~0: ink moves, isn't made
+    if frac > a.global_frac or (ink_frac > a.ink_frac and m.mean() > .02) or inside(t, 'process'):                              # process pass: record and skip tracking this frame
         glob_ev.append([round(t, 4), round(float(frac), 3), round(float(np.abs(di[m]).mean() / dt), 4), int(np.sign(di[m].sum()))])
         for tr in live: tr['end'] = True
         live = []; continue
@@ -89,6 +102,9 @@ for tr in tracks:
     if len(s) > 1: s[0, 3] = s[1, 3]
     path = float(np.hypot(np.diff(s[:, 1]), np.diff(s[:, 2])).sum()) if len(s) > 1 else 0.0
     kind = 'tap' if (len(s) <= 3 or (dur < .12 and path < .03)) else 'stroke'
+    fi = [int(round(v / dt)) - 1 for v in s[:, 0]]
+    moved = np.mean([balance[j % N] < .3 for j in fi])
+    if moved > .7 or all(inside(v, 'motion') for v in s[:, 0]): kind = 'motion'   # a sway, a drift: ink moving, not being made
     # direction changes along the stroke (pencil and burin ticks, needle turns)
     turns = []
     if len(s) > 3:
@@ -107,4 +123,4 @@ events += spans
 events.sort(key=lambda e: e['t0'])
 json.dump(dict(T=round(T, 4), fps=a.fps, frames=N, events=events), open(a.out, 'w'))
 k = lambda n: sum(e['kind'] == n for e in events)
-print(f'{a.out}: T={T:.2f}s  strokes {k("stroke")}  taps {k("tap")}  process passes {k("global")}')
+print(f'{a.out}: T={T:.2f}s  strokes {k("stroke")}  taps {k("tap")}  motion {k("motion")}  process passes {k("global")}')

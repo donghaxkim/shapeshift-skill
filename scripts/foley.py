@@ -99,6 +99,7 @@ class Foley:
         """Render a stroke score (path or dict) to dry stereo foley (N, 2)."""
         sc = json.load(open(src)) if isinstance(src, str) else src
         ev = sc['events']; self.out = out = np.zeros((self.N, 2))
+        if self.style == 'risograph': ev = self.one_machine(ev)
         pk = np.array([e['peak'] for e in ev if e['kind'] != 'global'] or [1.0])
         self.ref = ref = float(np.percentile(pk, 75)); self.vref = float(np.percentile(
             [np.median(np.array(e['samples'])[:, 3]) for e in ev if e['kind'] == 'stroke'] or [1.0], 60)) or 1.0
@@ -106,18 +107,29 @@ class Foley:
         for e in ev:
             big = e['kind'] != 'global' and e['peak'] > 6 * ref
             lvl = 1.0 if e['kind'] == 'global' or big else float(np.clip(np.sqrt(e['peak'] / ref), 0, 2.2)) / 1.5
-            if e['kind'] == 'global' or big: sig, at = self.process(e)
+            if e['kind'] == 'motion': sig, at = self.motion(e)
+            elif e['kind'] == 'global' or big: sig, at = self.process(e)
             elif e['kind'] == 'tap':
                 if lvl < min_level: continue
                 sig, at = self.tap(e, lvl)
             else: sig, at = self.stroke(e, lvl)
             if sig is None: continue
-            if e.get('sign', 1) < 0 and not (e['kind'] == 'global' or big): sig = sig * .5
+            if e.get('sign', 1) < 0 and not (e['kind'] in ('global', 'motion') or big): sig = sig * .5
             self.put(out, sig * self.vary(), at, self.xpan(e), self.gain)
         out = self.shared(out)
         if handling: out += self.bed()
         return out
 
+    def one_machine(self, ev, gap=.5):
+        """A riso is one machine: every printing mark joins one run per pass (gaps < 0.5 s merge), never a motor per mark."""
+        keep = [e for e in ev if e['kind'] == 'global']; runs = []
+        for e in sorted((e for e in ev if e['kind'] in ('stroke', 'tap') and e.get('sign', 1) > 0), key=lambda e: e['t0']):
+            if runs and e['t0'] - runs[-1]['t1'] < gap:
+                r = runs[-1]; r['t1'] = max(r['t1'], e['t1']); r['peak'] = max(r['peak'], e['peak']); r['xs'].append(self.xpan(e))
+            else: runs.append(dict(kind='stroke', sign=1, t0=e['t0'], t1=e['t1'], peak=e['peak'], xs=[self.xpan(e)], turns=[]))
+        for r in runs:
+            x = float(np.mean(r.pop('xs'))); r['samples'] = [[r['t0'], x, .5, 0, r['peak']], [r['t1'], x, .5, 0, r['peak']]]
+        return keep + runs
     def one_tool(self, ts, gap):
         """Keep only tool actions at least `gap` s from any already placed: a single needle or blade can't overlap itself."""
         keep = []
@@ -129,6 +141,12 @@ class Foley:
     def tap(self, e, lvl): return getattr(self, '_tap_' + self.style.replace('-', '_'))(e, lvl)
     def process(self, e): return getattr(self, '_process_' + self.style.replace('-', '_'))(e)
     def shared(self, out): return out
+    def motion(self, e):
+        """Ink moving, not being made (a sway, drifting flakes): the medium handled, very quietly. Silent for machines."""
+        if self.style in ('risograph', 'dither'): return None, 0
+        d = max(.2, e['t1'] - e['t0']); n = int((d + .2) * self.sr)
+        x = self.lp(self.pink(n, 1.8), 1500 if self.style in ('ink-brush', 'embroidery') else 3000) * self.ad(n, d * .3, d * .5)
+        return x * .012, e['t0']
     def bed(self):
         """Handling layer: quiet desk room tone, never dead silence between strokes."""
         n = self.N; x = self.lp(self.pink(n, 1.5), 400) * .0035

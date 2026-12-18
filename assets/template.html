@@ -41,6 +41,9 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 
 // ---- build the scene once (elements, ids) ----
 
+// SOUND SCORE: with a kit, load ../score.js after it, then Score.wrap(K.props); Score.wrap(K,{only:[...]});
+// and declare Score.process(a,b), Score.span('motion',a,b), Score.tap(t,{x,y}) here, once. scripts/foley_score.py
+// reads the record so every mark's sound lands on its own frame (references/sound.md).
 function render(t) {
   t = ((t % T) + T) % T;
   // 0 .. ~0.7 s: the untouched original logo. Return to exactly this state before T.
