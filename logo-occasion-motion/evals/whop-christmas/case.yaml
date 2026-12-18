@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: whop-christmas
+expected_outcome: |
+  A looping animation delivered as code (HTML/SVG) plus a video, that opens on the untouched Whop mark on its dark brand ground, transforms the mark itself into an unmistakable Christmas form built from its own bars (not props pasted on), holds it, and returns seamlessly. A blind viewer names Christmas from muted thumbnails.
+context:
+  scaffold_script: place-files.sh
