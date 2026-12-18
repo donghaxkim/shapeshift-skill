@@ -7,7 +7,9 @@ GOAL:     what the viewer feels and names at the end, one sentence
 MARK:     the three observations; the shared dimension (e.g. strip 8 u, 45°, end arc chord 11.34)
 OUTPUT:   code (SVG/canvas) or photoreal video; size; fps; loop length T and why
 ORIGINAL: background and colours of the untouched logo; opening hold (s)
-LOOK:     the medium (not 'flat vector'), the 3+ references it comes from, and its rules (what marks it can make, how light and shade are shown, grain or none);
+SHAPE:    the shape reading (what object the mark already is) and whether it is a classic-look fallback;
+SOUND:    material voice, lead instrument, key and mode, the one occasion signature (sound.md);
+LOOK:     the art style (any authored style; never clip-art), the 3+ references it comes from, and its rules (what marks it can make, how light and shade are shown, grain or none);
           palette as hex, each with its source (brand page, occasion colour code); max colours per frame
 OBJECTS:  the occasion object(s), drawn so they read without a label, with the parts that define them sized
           (e.g. bauble cap = 35 % of ball width, hook visibly over the twig)

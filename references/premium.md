@@ -9,5 +9,5 @@
 5. **One camera, one finish.** One imaginary lens or one medium for the whole frame, logo included: the same grain, blur and colour treatment applied once over everything.
 6. **Detail at three distances.** As a thumbnail it reads by shape; at full size it tells the story; paused or zoomed it rewards (a glitter band, a reflection, a hand-blown wobble). Name three details only found on a third viewing.
 7. **A reward after the payoff,** then real stillness. One small earned moment (a sheen, a settle, a last note) and a true hold.
-8. **Made in a medium.** The piece belongs beside the reference board: substrate, light and material-true motion. Flat solid fills with no texture or light read as an icon pack.
+8. **Authored, never clip-art.** The piece belongs beside the reference board in a real art style (made, drawn, painted, printed or filmed): its surface, its marks or light, and motion true to how it is made. Flat icon fills, glossy gradient vector with glow and stock 3D renders read as clip-art.
 9. **Spend boldness in one place.** One memorable thing; everything around it quiet. Before delivering, remove one accessory.

@@ -26,4 +26,4 @@ Start every project here, then look for more that fit the brand and occasion (se
 Cut and layered paper lit for real shadows · stop-motion with found or soft materials · embroidery and textile · solid glass lit with gels · ceramic · guest-artist hand drawing · lights tracing the mark in the dark · the logo as an ornament in one material · the logo as a set that characters live in.
 
 ## For tech brands in particular
-Glass with coloured light; embroidery or textile (read as human craft); layered cut paper with a backlight; lights or neon tracing the mark in darkness; the logo as an ornament in one premium material; and Apple's lesson that the silhouette can stay fixed while the medium changes completely.
+Glass with coloured light; embroidery or textile (read as human craft); layered cut paper with a backlight; lights or neon tracing the mark in darkness (only when the mark's shape already reads as the lit object; otherwise a classic-look fallback); the logo as an ornament in one premium material; and Apple's lesson that the silhouette can stay fixed while the medium changes completely.

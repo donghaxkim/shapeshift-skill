@@ -6,8 +6,22 @@
     k.write('sound.wav', dry)
 
 Every envelope wraps around the loop ((t - at) % T) and the reverb is circular, so tails cross the seam.
-Notes: use an original figure (e.g. a pentatonic run), never a melody from a song or carol."""
+Pick the palette from the idea and the art style (references/sound.md), not from the occasion alone:
+    k.pluck, k.marimba, k.glass, k.musicbox, k.kalimba, k.piano, k.bowed, k.bell (tuned voices)
+    k.paper, k.pencil, k.brush, k.ceramic, k.felt, k.match, k.crackle, k.click, k.thump, k.swish (materials)
+    scale('D', 'dorian') gives frequencies; vary root, mode, tempo and register between pieces.
+Notes: write an original figure, never a melody from a song or carol."""
 import numpy as np, wave
+
+NOTES = {'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'D#': 3, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'Gb': 6, 'G': 7, 'G#': 8, 'Ab': 8, 'A': 9, 'A#': 10, 'Bb': 10, 'B': 11}
+MODES = {'major': [0, 2, 4, 5, 7, 9, 11], 'minor': [0, 2, 3, 5, 7, 8, 10], 'dorian': [0, 2, 3, 5, 7, 9, 10], 'lydian': [0, 2, 4, 6, 7, 9, 11],
+         'mixolydian': [0, 2, 4, 5, 7, 9, 10], 'pentatonic': [0, 2, 4, 7, 9], 'minor_pent': [0, 3, 5, 7, 10], 'whole_tone': [0, 2, 4, 6, 8, 10],
+         'hirajoshi': [0, 2, 3, 7, 8], 'harmonic_minor': [0, 2, 3, 5, 7, 8, 11]}
+
+def scale(root='C', mode='major', octave=4, n=8):
+    """n ascending frequencies of a mode from root in the given octave (A4 = 440)."""
+    st = MODES[mode]; base = NOTES[root] + 12 * (octave + 1) - 69
+    return [440 * 2 ** ((base + st[i % len(st)] + 12 * (i // len(st))) / 12) for i in range(n)]
 from scipy.signal import lfilter
 
 class Kit:
@@ -32,6 +46,50 @@ class Kit:
     def pad(self, freqs, a, b, g, fade=.5):
         w = self.ss((self.t - a) / fade) * (1 - self.ss((self.t - b) / fade))
         return sum(np.sin(2 * np.pi * f * self.t) * gg for f, gg in freqs) * w * g
+    # --- placing one-shot sounds so they wrap around the loop ---
+    def place(self, sig, at):
+        out = np.zeros(self.N); s = sig[:self.N]; i = int((at % self.T) * self.sr)
+        out[:len(s)] = s; return np.roll(out, i)
+    def _tt(self, dur): return np.arange(int(dur * self.sr)) / self.sr
+    def _partials(self, f, at, g, parts, dur):
+        tt = self._tt(dur); x = sum(np.sin(2 * np.pi * f * r * tt) * a * np.exp(-tt / d) for r, a, d in parts)
+        return self.place(x * (1 - np.exp(-tt / .002)) * g, at)
+    # --- tuned voices ---
+    def pluck(self, f, at, g=.2, decay=.996, bright=.5, dur=2.0):
+        """Karplus-Strong string: harp/guitar/pizzicato. bright 0..1."""
+        n = max(2, int(self.sr / f)); buf = self.rng.uniform(-1, 1, n); out = np.zeros(int(dur * self.sr))
+        for i in range(len(out)):
+            j = i % n; out[i] = buf[j]; buf[j] = decay * (bright * buf[j] + (1 - bright) * .5 * (buf[j] + buf[(j + 1) % n]))
+        return self.place(out * g, at)
+    def marimba(self, f, at, g=.2): return self._partials(f, at, g, ((1, 1, .35), (3.93, .35, .08), (9.2, .1, .02)), 1.2)
+    def glass(self, f, at, g=.12): return self._partials(f, at, g, ((1, 1, 1.8), (2.32, .5, 1.1), (4.25, .3, .6), (6.63, .15, .35)), 3.0)
+    def musicbox(self, f, at, g=.12): return self._partials(f, at, g, ((1, 1, .9), (3.0, .25, .25), (6.7, .12, .08)), 2.0)
+    def kalimba(self, f, at, g=.18): return self._partials(f, at, g, ((1, 1, .7), (5.4, .3, .05), (13.1, .1, .02)), 1.5)
+    def piano(self, f, at, g=.15):
+        x = self._partials(f, at, g, tuple((k, 1 / k ** 1.3, 1.6 / k ** .6) for k in range(1, 8)), 3.0)
+        return x + self.place(self.hp(self.rng.normal(0, 1, 1200), .5) * np.exp(-np.arange(1200) / 150) * g * .15, at)
+    def bowed(self, f, a, b, g=.06, vib=5.0):
+        """A sustained bowed string or voice from a to b, with vibrato and a soft bow-noise."""
+        w = self.ss((self.t - a) / .3) * (1 - self.ss((self.t - b) / .4)); ph = 2 * np.pi * f * self.t + .004 * f * np.sin(2 * np.pi * vib * self.t) / vib
+        x = sum(np.sin(ph * k) / k ** 1.5 for k in range(1, 7)) + self.lp(self.noise(), .9) * .15
+        return x * w * g
+    # --- materials (foley) ---
+    def paper(self, at, dur=.3, g=.08, grains=14):
+        """Paper crinkle / fold: a burst of short filtered noise grains."""
+        x = sum(self.hp(self.noise(), .6) * self.env(.0005, .006, at + u) for u in np.sort(self.rng.uniform(0, dur, grains)))
+        return x * g
+    def pencil(self, a, b, g=.05):
+        w = self.ss((self.t - a) / .05) * (1 - self.ss((self.t - b) / .05)); grit = (self.rng.random(self.N) < .02) * self.rng.normal(0, 1, self.N)
+        return self.hp(self.noise() * .3 + grit * 3, .8) * w * g
+    def brush(self, a, b, g=.05):
+        w = self.ss((self.t - a) / ((b - a) * .4)) * (1 - self.ss((self.t - a - (b - a) * .6) / ((b - a) * .4)))
+        return self.lp(self.hp(self.noise(), .9), .35) * w * g
+    def ceramic(self, at, g=.1): return self._partials(2100, at, g, ((1, 1, .12), (2.7, .6, .06), (5.1, .3, .03)), .6)
+    def felt(self, at, g=.2): return self.place(self.lp(self.rng.normal(0, 1, 4000), .97) * np.exp(-np.arange(4000) / 700) * g * 4, at)
+    def match(self, at, g=.1): return self.hp(self.noise(), .5) * self.env(.001, .03, at) * g * 2 + self.lp(self.noise(), .8) * self.env(.02, .5, at + .03) * g * .6
+    def crackle(self, a, b, g=.05, rate=25):
+        w = (self.t > a) * (self.t < b) * 1.0; pops = (self.rng.random(self.N) < rate / self.sr) * self.rng.uniform(.3, 1, self.N)
+        return lfilter([1], [1, -.6], pops) * w * g * 6
     def reverb(self, x, decay=1.6, wet=.28, seed=1):
         L = int(decay * self.sr); k = np.arange(L) / self.sr
         ir = np.random.default_rng(seed).normal(0, 1, L) * np.exp(-k * 6.9 / decay); ir = self.lp(ir, .7); ir /= np.sqrt((ir ** 2).sum())

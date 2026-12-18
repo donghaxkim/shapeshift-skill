@@ -3,9 +3,9 @@
 Run the wells in parallel (subagents, ~3–4 minutes each, sources cited, paraphrased, nothing invented). If you can't start subagents, do them yourself, briefly, in this order: precedent first.
 
 ## 1. Precedent as inspiration (the most important well)
-The point is to raise the bar and choose a medium, not only to avoid repeats.
+The point is to raise the bar and choose an art style, not only to avoid repeats.
 - Start from `precedents.md`, then search for more that fit this brand and occasion: Google Doodles for the occasion (and the doodle blog posts on how they were made), brand holiday logos (Target, Google, Apple, Naver special logos), broadcast holiday idents (BBC One, Channel 4), studio work (Buck, Animade, ManvsMachine, Ordinary Folk, Koto, Pentagram), Behance/Dribbble seasonal logo animations, craft photography of the occasion's real objects.
-- **Look at them.** Use image search, the browser (screenshot the page), or fetch the images; save at least 6 to `refs/` with a line each: what it is, its medium, how the logo carries the occasion, what makes it feel premium (texture, light, material honesty, restraint).
+- **Look at them.** Use image search, the browser (screenshot the page), or fetch the images; save at least 6 to `refs/` with a line each: what it is, its art style, how the logo carries the occasion, what makes it feel premium (texture, light, material honesty, restraint).
 - Also note what was mocked or flopped (e.g. a material change that read as a rendering effect).
 - Output: a reference board (the files plus the notes) and two or three candidate media for this brand.
 

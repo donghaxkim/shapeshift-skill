@@ -1,5 +1,13 @@
 # Review
 
+## Who approves
+Approval is never the maker grading its own work. In order of preference:
+1. **The person**, at the direction pick (SKILL.md step 5), when it is on. Their pick is the approval of the direction; the gates below still check the build.
+2. **A fresh reviewer subagent** who has not seen the brief, for every gate.
+3. **Only when neither is possible** (you are running as a subagent and the direction pick is off): the self-review protocol at the end, the hero frames saved in `review/` for the person to see, and the delivery note says plainly that nothing was independently approved.
+
+If a direction fails approval, go to the next one; if all shape-led directions fail, try one classic look (`banned.md`); if that fails too, stop and show the person the frames rather than shipping.
+
 You built it, so you know what happens. The viewer sees it once, muted, small, mid-scroll. Review is how you see it as they will. Four gates. Fresh subagents who have not seen the brief do them when you can start subagents; when you can't (for example when you are yourself a subagent), do them yourself with the protocol below and say in the delivery note that they were not independent.
 
 ## 1. Recognition gate (is the occasion nameable?)
@@ -11,7 +19,8 @@ You built it, so you know what happens. The viewer sees it once, muted, small, m
 
 ## 2. Brand and craft gate (is it still theirs, and does it look made?)
 - Brand: show a reviewer the original logo (`original.png`) and the hero frame side by side, unlabelled. Ask: "Is the right image clearly a themed version of the left logo? What of the logo is still visible?" Fail if the silhouette or signature geometry is gone or reduced to a detail.
-- Craft: show the hero beside three images from `refs/`. Ask: "Does the new image belong with these, or does it look like a stock icon / clip-art?" Fail on "icon" or "clip-art". Prompt: `assets/brand-craft-prompt.md`.
+- Brand also fails if the mark's gaps are filled, its corners melted, its stroke weight changed, or its brand colour is gone in the hold.
+- Craft: show the hero beside three images from `refs/`. Ask: "Does the new image belong with these, or does it look like clip-art (flat icon, glossy gradient vector, stock 3D render)?" Any authored style passes, sketch and paint included; fail on "icon", "clip-art", "stock" or "generic render". Prompt: `assets/brand-craft-prompt.md`.
 - Run both on the hero still before building the motion, and again on the final.
 
 ## 3. The critic (is it good?)

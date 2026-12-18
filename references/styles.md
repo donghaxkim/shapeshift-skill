@@ -1,14 +1,29 @@
-# Media: how to make it look made
+# Art styles: how to make it look authored
 
-The clip-art look comes from three missing things: no substrate (paper, cloth, glass, wall), no light that follows a physical rule, and no motion that follows the material. Every medium below fixes all three. Pick one, write its rules into the SPEC, and make every element obey them, transitions included.
+Any art style is allowed: a made object (paper, glass, felt, clay), something drawn or painted (pencil sketch, ink, gouache, watercolour, charcoal), something printed (riso, linocut), or something filmed or rendered. The only thing never allowed is **clip-art**: generic vector shapes with flat fills or glossy gradients and an outer glow, the look of a stock icon or a stock 3D asset, where no hand, tool or material can be felt.
 
-## Rules for every medium
+Clip-art comes from three missing things: no surface (paper, cloth, wall, glass), no consistent light or mark-making that follows a rule, and no motion that follows how the style is made. Every style below fixes all three in its own way. Pick one, write its rules into the SPEC, and make every element obey them, transitions included.
+
+A sketch or paint style is just as valid as a photoreal one; it has its own rules. A pencil sketch has paper tooth, varied line weight, construction lines and smudges; it does not have glossy highlights. A gouache painting has brush marks and matte opaque paint; it does not have vector gradients.
+
+## Rules for every style
 - Everything is a function of the frame: `t = frame / fps`; seed all noise.
 - Under everything, a substrate texture (paper fibre, felt, linen, wall, studio sweep), baked once to an offscreen canvas or PNG and reused. SVG filters (feTurbulence, feDisplacementMap) re-render every frame on CPU: keep their area small or pre-rasterise.
 - Imperfection sells it: noise, wobble, slight misalignment, uneven ink.
 - Light has one direction and every layer obeys it.
 - Headless WebGL runs on a CPU fallback: about 1080 px, one pass where possible, at most one or two post passes.
 - The brand mark keeps its silhouette in the medium (a paper W, a felt triangle, a glass ball between capsules).
+
+## Drawn and painted
+**Pencil / graphite sketch.** Paper with visible tooth; lines of varying weight and pressure, doubled and slightly overshooting at corners; light construction lines left in; hatching that follows the form; smudges. Code: draw each path several times with jitter (seeded), stroke width modulated along its length, multiply over a paper texture; hatching as clipped line fields; eraser = soft white mask. Moves: lines draw on (dashoffset) in the order an artist would (construction, outline, then shading), boiling every 2–3 frames like hand-drawn animation. Brand mark: drawn exactly on the mark's outline, its fill in tone or hatching.
+
+**Ink / pen and brush.** Confident strokes that swell and taper, dry-brush breaks, occasional blots, one ink colour plus paper (maybe one spot colour). Code: variable-width strokes from the path's normals with pressure curves; dry-brush = stroke masked with streaky noise. Moves: strokes laid down one at a time with speed (fast in the middle, slow at the ends); ink soaks in slightly.
+
+**Charcoal / pastel / crayon.** Grainy, soft-edged marks where the paper's texture breaks the pigment; smudged blending; bold and loose. Code: strokes masked by a high-frequency paper texture threshold; finger-smudge = directional blur in a mask. Moves: marks scribble in; smudges spread.
+
+**Engraving / etching.** Fine parallel lines whose spacing and thickness model tone, cross-hatching in shadows, one ink. Code: a line field (sin of a rotated coordinate) thresholded by luminance. Moves: plate wiped and printed, or lines cut in sequence.
+
+**Marker / editorial illustration.** Flat-ish colour with visible marker streaks and overlaps, an imperfect line, a confident hand. It differs from clip-art in the hand: uneven edges, overlaps, streaks, misalignment.
 
 ## The media
 **Cut / layered paper.** 3–6 flat layers, matte palette; each layer a tight shadow that grows with depth (e.g. `drop-shadow(0 2px 1px rgba(0,0,0,.25)) drop-shadow(0 6px 8px rgba(0,0,0,.15))`, larger offsets per depth); slightly rough edges (feTurbulence ~0.04, 3 octaves → feDisplacementMap 2–4); fibre grain multiplied on top. Moves: layers lift with stagger, the shadow grows and softens as a layer rises, settles with a tiny overshoot; parallax per layer; never rubbery morphing. [Codrops feTurbulence](https://tympanus.net/codrops/2019/02/19/svg-filter-effects-creating-texture-with-feturbulence/), [Josh Comeau shadows](https://joshwcomeau.com/css/designing-shadows/)
@@ -42,8 +57,9 @@ The clip-art look comes from three missing things: no substrate (paper, cloth, g
 ## Cost on CPU (cheapest first)
 SVG/Canvas with baked textures (paper, felt, watercolour, 2D origami) → matcap three.js (clay, chrome, ceramic) → one fullscreen shader (riso, linocut, stained glass) → bloom (neon) → transmission glass (fake with an SDF where you can).
 
-## Matching medium to brand
+## Matching style to brand
 - Flat, geometric tech marks: cut paper with real depth, screen print/riso, enamel, felt, origami, chrome, isometric. The mark's flatness becomes the material's flatness.
 - "Premium": light and material with restraint: lacquer, glass, metal, lit paper, photoreal; few colours, real shadows, slow settles.
-- "Playful": felt, clay, stop-motion, paper with bounce.
+- "Playful": felt, clay, stop-motion, paper with bounce, marker or crayon.
+- "Editorial", "thoughtful", research or design-led brands: pencil sketch, ink, engraving, gouache.
 - Hardware, robotics, automotive: photoreal or 3D materials; the product's own materials.
