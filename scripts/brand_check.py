@@ -8,6 +8,12 @@ so the medium's texture (dry brush, stitches, halftone) averages out, and measur
   silhouette  IoU of the mark's shape in the hold vs the original, after alignment       PASS >= 0.85
   outline     how well the outlines match (F1 within 2.5 % of the mark's size)         PASS >= 0.75
   covered     share of the mark hidden under something else (a coin, a character, a lantern)  PASS <= 0.15
+  halo        share of a thin band just outside the mark taken by something else (an added outline, an offset
+              shadow plate, an extrusion, a coloured plaque under it): the shape then reads changed even when its
+              pixels are exact. WARN > 0.3 (a medium's own drop shadow scores ~0.25). Not a gate yet: in the Dec 2026
+              batch it matched the reviewer on a mark set on a plaque (0.86) and was borderline on an added outline (0.27)
+  seam        longest hard tone line through the mark, as a share of its size; > 0.5 warns (two stitch directions or
+              two plates meeting in a line split one shape into two in the eye). Rough: look at the sheet before acting on it.
 Texture gaps inside the mark (dry brush, halftone, stitch rows) are closed first: they are the medium, not lost shape.
 It writes a sheet: original | hold | the difference (red: mark lost or covered, blue: brand colour spilling outside).
 Fails mean: the mark was squashed, re-drawn, cropped, recoloured, or something sits on it. Fix the piece, not the threshold.
@@ -67,10 +73,22 @@ def edge(x): return cv2.morphologyEx(x, cv2.MORPH_GRADIENT, np.ones((3, 3), np.u
 e0, eh = edge(m), edge(hbw); tol = max(2, .025 * max(tw, th))
 d0 = cv2.distanceTransform((~eh).astype(np.uint8), cv2.DIST_L2, 3); dh = cv2.distanceTransform((~e0).astype(np.uint8), cv2.DIST_L2, 3)
 P = (dh[eh] <= tol).mean() if eh.any() else 0; R = (d0[e0] <= tol).mean() if e0.any() else 0; f1 = 2 * P * R / max(1e-9, P + R)
-ok = iou >= .85 and f1 >= .75 and covered <= .15
+# halo: what hugs the outline from outside (an added ink outline, an offset shadow plate, an extrusion) changes how the
+# silhouette reads even when the mark's own pixels are exact. Share of a band just outside the mark (2 % of its size) that
+# is neither brand colour nor the hold's ground.
+bw = max(2, int(.02 * max(tw, th))); ring = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * bw + 1, 2 * bw + 1))) & (1 - m)
+other = (np.linalg.norm(lab(fh) - bg_h, axis=2) > 25) & (hb == 0)
+halo = (ring & other).sum() / max(1, ring.sum())
+# seam: a hard tone line through the mark (two stitch directions, two plates) splits one shape into two in the read
+Lm = cv2.GaussianBlur(np.ascontiguousarray(lab(fh)[..., 0], dtype=np.float32), (0, 0), 1.5); gx, gy = cv2.Sobel(Lm, cv2.CV_32F, 1, 0), cv2.Sobel(Lm, cv2.CV_32F, 0, 1)
+inner = cv2.erode(m, np.ones((2 * bw + 1, 2 * bw + 1), np.uint8)) > 0
+edges = (np.hypot(gx, gy) > 25) & inner
+n_lab, lab_im, st, _ = cv2.connectedComponentsWithStats(edges.astype(np.uint8), connectivity=8)
+seam = max([max(st[i, 2], st[i, 3]) for i in range(1, n_lab)] or [0]) / max(tw, th)   # longest straight-ish run, share of mark size
+ok = iou >= .85 and f1 >= .75 and covered <= .15     # halo and seam warn only: not yet calibrated against reviewers
 pf = lambda c: 'PASS' if c else 'FAIL'
 print(f'silhouette IoU {iou:.2f} ({pf(iou >= .85)})  outline {f1:.2f} ({pf(f1 >= .75)})  covered {covered:.2f} ({pf(covered <= .15)})  '
-      f'scale {s:.2f}  ->  {pf(ok)}')
+      f'halo {halo:.2f}{" (WARN: something hugs the outline)" if halo > .3 else ""}  seam {seam:.2f}{" (WARN: a line may split the mark)" if seam > .5 else ""}  scale {s:.2f}  ->  {pf(ok)}')
 if a.out:
     diff = fh.copy(); diff[lost > 0] = (0, 0, 230); diff[spill > 0] = (230, 120, 0)
     cv2.imwrite(a.out, np.concatenate([f0, fh, cv2.addWeighted(fh, .35, diff, .65, 0)], 1))
