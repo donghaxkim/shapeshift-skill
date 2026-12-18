@@ -16,7 +16,7 @@ Tested blind, earlier versions failed in three ways:
 
 ## Modes
 
-- **Direction pick (default: on).** Before animating, show the person three hero stills and let them choose. This is the cheapest place to catch a weak idea.
+- **Direction pick (default: on).** Before designing anything, offer the person three directions as a multiple-choice question in words and build only the one they choose. This is the cheapest place to catch a weak idea.
 - **Fully automatic (off by default).** Turn it on when the person asks ("fully automatic", "don't ask me", "just make it", "auto"), when the run is scheduled or unattended, or when no person can answer (you are running as a subagent). A fresh reviewer then picks and approves; if none can be started, follow the self-review protocol in `references/review.md` and say so.
 
 ## Inputs
@@ -33,15 +33,15 @@ Keep a task list. Spend the time on ideas and craft, not on rendering. Steps mar
 
 3. **Let the shape pick the object** (`references/directions.md`). List 5–8 things from this occasion that the mark's shape already is or could physically be, keeping its exact silhouette, gaps and stroke weight. The occasion's first-thought looks (`references/banned.md`, "Classic looks") are the fallback, not the start.
 
-4. **Three directions, with hero stills.** Each is a shape reading, an idea and an art style (`references/styles.md`); the three differ in object and style, one of them bold. Check `memory.md` so pieces don't repeat. Draw each one's hero frame as a quick still in its style, and put the three side by side with the original logo on one board (`scripts/tile.py`).
+4. **Three directions, in words.** Each is a shape reading, an idea and an art style (`references/styles.md`); the three differ in object and style, one of them bold. Check `memory.md` so pieces don't repeat. Don't draw them: words are enough to choose, and drawing all three costs more time than anything else in the run. For each write a short name, the art style, and one or two sentences describing the hero frame exactly as a stranger would see it ("the black apple, engraved like old silver, stands on a tray of eight small oil lights; its leaf is the flame"), plus the main risk.
 
 5. **Pick a direction.**
-   - *Direction pick on:* send the board (and each still) to the person and ask which to build: A, B, C, or "none, try again" (with a one-line description of each). Wait for the answer. "None" means three new shape readings; after a second "none", offer one classic look.
-   - *Fully automatic:* a fresh reviewer runs the brand-and-craft gate and the recognition gate on the three stills and picks the strongest passing one. If none passes, try the next shape readings, then one classic look, then stop and save the frames for the person.
+   - *Direction pick on:* ask the person with a multiple-choice question (the question tool if the session has one, otherwise a short numbered list): A, B, C, each with its name, style and one-line description, your recommendation first and marked. They can also answer "none, try again", which means three new shape readings; after a second "none", offer one classic look. Wait for the answer, then build only the chosen one.
+   - *Fully automatic:* a fresh reviewer reads the three descriptions and picks the strongest for brand, occasion and originality; you pick if no reviewer can be started. If the chosen hero later fails its gate (step 7), go to the next direction.
 
 6. **Write the SPEC** (`references/spec.md`): adjectives turned into numbers, the art style's rules, the palette with sources (brand colour kept in the hold; occasion colours as accents), the sound palette (`references/sound.md`), the BANNED list.
 
-7. **Finish and gate the hero frame before animating.** Bring the chosen hero to full quality, then the three checks (`references/review.md`), by a fresh reviewer or the person:
+7. **Design and gate the hero frame before animating.** Make the chosen direction's hero frame at full quality, then the three checks (`references/review.md`), by a fresh reviewer or the person:
    - **Occasion**: named unprompted at 160 px and 96 px.
    - **Brand**: beside the original, clearly that logo: silhouette, gaps and stroke weight intact, brand colour present.
    - **Craft**: beside three references, it belongs; it is authored, not clip-art.

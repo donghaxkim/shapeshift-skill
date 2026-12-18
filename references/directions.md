@@ -44,7 +44,7 @@ The occasion's first-thought looks (for Christmas: the logo traced in lights, a 
 9. **Makeable well** in the time and with the renderer available.
 
 ## Three directions
-Keep three that differ in object **and** style, one of them bold, all shape-led unless none survives. For each: name; the shape reading ("the knot is already a straw ornament"); idea family and style; one sentence of what the viewer sees; the references it draws on; the beats with rough times; the risk. Then draw each one's hero frame (a quick but in-style still, not a finished render) for the direction pick (SKILL.md step 5).
+Keep three that differ in object **and** style, one of them bold, all shape-led unless none survives. For each: name; the shape reading ("the knot is already a straw ornament"); idea family and style; one sentence of what the viewer sees; the references it draws on; the beats with rough times; the risk. Write each one's hero frame in words, as a stranger would describe it; don't draw the three. Only the chosen direction gets designed (SKILL.md steps 5 and 7).
 
 ## Memory
 Keep `memory.md` beside the outputs (or in the project root the person names), one line per piece: `logo · occasion · shape reading · object · idea family · art style · motion skeleton · palette · sound palette`. A new direction must differ in object, style and sound palette from the last three for the same occasion.
