@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: mind-robotics-lunar-new-year
-expected_outcome: |
-  A looping animation (code plus video) that opens on the untouched Mind Robotics mark, transforms it into an unmistakable Lunar New Year form built from its own capsules and ball (e.g. a red lantern), feels premium rather than clip-art, and returns seamlessly. A blind viewer names Lunar New Year from muted thumbnails.
-context:
-  scaffold_script: place-files.sh
