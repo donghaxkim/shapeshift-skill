@@ -51,7 +51,7 @@ Keep a task list. Spend the time on ideas and craft, not on rendering. Steps mar
 
 9. **Review as a harsh motion director** (`references/review.md`). Film a contact sheet bracketing every handoff and the seam (`scripts/shoot.mjs`). A fresh critic writes P0/P1 fix lines (no scores). Run `scripts/check_loop.py`. Fix every P0; re-shoot what changed.
 
-10. **Sound** (`references/sound.md`, `scripts/sound_kit.py`): score from the art style's material and the brand, not from the occasion's stock sound; one occasion signature at most; seamless; you cannot hear it, say so.
+10. **Sound** (`references/sound.md`): the material layer is read off the finished film, never hand-placed: `scripts/foley_score.py piece.html --style <kit> --T <s>` finds every stroke, tap and process pass and renders the art style's real sound on them (graphite, brush, gouge, needle, scissors, burin, press), in sync, panned to where each mark is. Then a tuned layer from the brand (`scripts/sound_kit.py`), one occasion signature at most, mixed by `Kit.write(..., foley=...)` to −14 LUFS. Check the spectrogram against the score; you cannot hear it, say so.
 
 11. **Deliver**: the animated code, an MP4 with sound (`scripts/make_video.py`), the hero still, the references used, and a short delivery note (the shape reading, idea and style; the directions not built; who approved what; what was measured vs only looked at; whether a classic look was used as fallback; the weakest moment). Append a line to `memory.md`.
 
@@ -74,6 +74,8 @@ Recipes are in `references/styles.md`. Deliver code where the style allows, and 
 - **The logo becomes the occasion; nothing is pasted on.** Themed shapes come from the mark's own parts.
 - **The occasion reads with the sound off at thumbnail size.** Glow, bokeh and sparkle can finish a frame but never carry the occasion.
 - **Original logo first** on its real brand ground, ~0.5–0.8 s; the occasion by ~2 s; the themed hold longest.
+- **The hold is alive.** A themed hold that only sits there reads as a still that froze. Give it one slow secondary motion from the occasion or the medium (a lantern sways, light travels along engraved lines, snow keeps falling, ink keeps soaking, a stitch catches the light), small enough that the mark stays exact.
+- **The mark fills the frame.** At the hold the themed form, logo included, spans about 60–75 % of the frame's shorter side; a thin or wide mark with small props must not float in empty paper. Measure its bounding box on the hero frame.
 - **Motion with a cause**: asymmetric easing by role, 2–4 frame overlaps, one lead action at a time; the action is the occasion's ritual or the style's making.
 - **Approval is never self-approval** when a person or a fresh reviewer is available.
 
@@ -87,6 +89,7 @@ Recipes are in `references/styles.md`. Deliver code where the style allows, and 
 - `references/occasions.md`: packs for the top 10 occasions (cues, confusions, crafts, kit fit, sound signature, precedents).
 - `references/occasion-cues.md`: cues for other occasions.
 - `references/spec.md`, `references/banned.md` (including the classic-look fallbacks), `references/motion-craft.md`, `references/premium.md`, `references/sound.md`, `references/review.md` (who approves, the gates).
-- `scripts/`: `shoot.mjs`, `check_loop.py`, `gate_sheets.py`, `tile.py`, `sound_kit.py`, `make_video.py`.
+- `references/sound-research.md`: what each medium really sounds like and how to synthesize it (with sources).
+- `scripts/`: `shoot.mjs`, `check_loop.py`, `gate_sheets.py`, `tile.py`, `thumb_check.py`, `stroke_score.py`, `foley.py`, `foley_score.py`, `sound_kit.py`, `make_video.py`.
 - `kits/`: ready style kits (each a JS module, README and demo).
 - `assets/`: `template.html`, `designer-brief.md`, `critic-prompt.md`, `recognition-prompt.md`, `brand-craft-prompt.md`.

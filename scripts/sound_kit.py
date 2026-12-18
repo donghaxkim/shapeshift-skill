@@ -10,7 +10,11 @@ Pick the palette from the idea and the art style (references/sound.md), not from
     k.pluck, k.marimba, k.glass, k.musicbox, k.kalimba, k.piano, k.bowed, k.bell (tuned voices)
     k.paper, k.pencil, k.brush, k.ceramic, k.felt, k.match, k.crackle, k.click, k.thump, k.swish (materials)
     scale('D', 'dorian') gives frequencies; vary root, mode, tempo and register between pieces.
-Notes: write an original figure, never a melody from a song or carol."""
+Notes: write an original figure, never a melody from a song or carol.
+
+The material layer is NOT hand-placed any more: scripts/foley_score.py reads the strokes off the filmed loop and
+renders the art style's own sound on them (scripts/foley.py). Pass it as k.write(path, music, foley=k.read(...)).
+The material methods below (paper, pencil, brush, ...) remain for small extra cues the score can't see."""
 import numpy as np, wave
 
 NOTES = {'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'D#': 3, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'Gb': 6, 'G': 7, 'G#': 8, 'Ab': 8, 'A': 9, 'A#': 10, 'Bb': 10, 'B': 11}
@@ -95,9 +99,55 @@ class Kit:
         ir = np.random.default_rng(seed).normal(0, 1, L) * np.exp(-k * 6.9 / decay); ir = self.lp(ir, .7); ir /= np.sqrt((ir ** 2).sum())
         ir = np.pad(ir, (0, max(0, self.N - L)))[:self.N]
         return x * (1 - wet) + np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(ir), self.N) * wet
-    def write(self, path, dry, peak=.85):
-        st = np.stack([self.reverb(dry, seed=1), self.reverb(dry, seed=2)], 1); st /= np.abs(st).max() / peak
+    def read(self, path):
+        """A stereo WAV (e.g. foley_score.py's output) as an (N, 2) float array fitted to this loop."""
+        with wave.open(path) as f: x = np.frombuffer(f.readframes(f.getnframes()), '<i2').reshape(-1, f.getnchannels()) / 32768
+        x = self.stereo(x[:, 0]) if x.shape[1] == 1 else x
+        return np.pad(x, ((0, max(0, self.N - len(x))), (0, 0)))[:self.N]
+    def stereo(self, x): return x if x.ndim == 2 else np.stack([x, x], 1)
+    def desk(self, x):
+        """Close-miked foley stays dry: early reflections at 3-9 and 11-17 ms plus a short (0.3 s) tail, HP 200 Hz into it."""
+        out = x.copy(); sr = self.sr
+        for ms, db in ((5, -14), (8, -16), (13, -20), (16, -22)):
+            out += np.roll(x, int(ms * sr / 1000), 0) * 10 ** (db / 20)
+        L = int(.35 * sr); k = np.arange(L) / sr; wet = np.zeros_like(x)
+        for ch in range(x.shape[1]):
+            ir = np.random.default_rng(7 + ch).normal(0, 1, L) * np.exp(-k * 6.9 / .3); ir = np.pad(ir / np.sqrt((ir ** 2).sum()), (0, max(0, self.N - L)))[:self.N]
+            hp = x[:, ch] - self.lp(x[:, ch], .974)
+            wet[:, ch] = np.fft.irfft(np.fft.rfft(hp) * np.fft.rfft(ir), self.N)
+        return out + wet * 10 ** (-24 / 20) * 4
+    def limit(self, st, ceil, look=.003, release=.06):
+        """Look-ahead peak limiter that wraps around the loop (no click at the seam)."""
+        from scipy.ndimage import maximum_filter1d
+        w = int(look * self.sr); pk = maximum_filter1d(np.abs(st).max(1), 2 * w + 1, mode='wrap')
+        g = np.minimum(1, ceil / (pk + 1e-12)); a = np.exp(-1 / (release * self.sr))
+        g2 = np.concatenate([g, g]); sm = lfilter([1 - a], [1, -a], 1 - g2)[self.N:]   # second pass: steady-state across the seam
+        g = np.minimum(g, 1 - sm); return st * np.minimum(maximum_filter1d(g, 1, mode='wrap'), 1)[:, None]
+    def lufs(self, st):
+        """Integrated loudness, ITU-R BS.1770 K-weighting (ungated: fine for short loops)."""
+        from scipy.signal import bilinear
+        sr = self.sr; f0, G, Q = 1681.97, 3.9998, .7072; K = np.tan(np.pi * f0 / sr); Vh, Vb = 10 ** (G / 20), 10 ** (G / 20) ** .4996
+        a0 = 1 + K / Q + K * K; b1 = [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0]; a1 = [1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0]
+        f0, Q = 38.135, .5003; K = np.tan(np.pi * f0 / sr); a0 = 1 + K / Q + K * K
+        b2 = [1, -2, 1]; a2 = [1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0]
+        z = sum(np.mean(lfilter(b2, a2, lfilter(b1, a1, st[:, c])) ** 2) for c in range(st.shape[1]))
+        return -.691 + 10 * np.log10(z + 1e-12)
+    def write(self, path, dry, foley=None, music_db=0.0, foley_db=-7.0, lufs=-14.0, tp=-1.0):
+        """dry: the tuned/music layer (mono or stereo), given the room reverb. foley: stereo from foley.Foley.score,
+        kept close and dry (desk ambience), sitting ~7 dB under the music by default. Mastered to -14 LUFS, true peak <= -1 dBTP."""
+        dry = self.stereo(np.asarray(dry, float)) if np.ndim(dry) else np.zeros((self.N, 2))
+        st = np.stack([self.reverb(dry[:, 0], seed=1), self.reverb(dry[:, 1], seed=2)], 1) if np.abs(dry).max() > 0 else dry
+        if foley is not None:
+            fo = self.desk(np.asarray(foley, float))
+            if np.abs(st).max() > 0:   # foley sits foley_db under the music in loudness, whatever their raw levels
+                fo *= 10 ** ((self.lufs(st) + foley_db - music_db - self.lufs(fo)) / 20)
+            st = st + fo
+        lim = 10 ** (tp / 20)
+        for _ in range(3):                                   # loudness up, peaks held by a 3 ms look-ahead limiter
+            st = st * 10 ** ((lufs - self.lufs(st)) / 20); st = self.limit(st, lim * .94)
+        up = np.abs(np.fft.irfft(np.fft.rfft(st, axis=0), 4 * self.N, axis=0)).max() * 4   # 4x oversampled true peak
+        if up > lim: st = st * lim / up
         with wave.open(path, 'wb') as f:
-            f.setnchannels(2); f.setsampwidth(2); f.setframerate(self.sr); f.writeframes((st * 32767).astype('<i2').tobytes())
+            f.setnchannels(2); f.setsampwidth(2); f.setframerate(self.sr); f.writeframes((np.clip(st, -1, 1) * 32767).astype('<i2').tobytes())
         x = st[:, 0]; n = int(.02 * self.sr); db = lambda s: 20 * np.log10(np.sqrt((s ** 2).mean()) + 1e-9)
-        print(f'wrote {path}; seam {db(x[-n:]):.1f} / {db(x[:n]):.1f} dB')
+        print(f'wrote {path}; {self.lufs(st):.1f} LUFS, peak {20*np.log10(np.abs(st).max()+1e-9):.1f} dBFS; seam {db(x[-n:]):.1f} / {db(x[:n]):.1f} dB')

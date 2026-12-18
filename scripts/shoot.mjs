@@ -10,7 +10,8 @@ function loadPW(){ const tries=[process.env.PLAYWRIGHT_PATH, process.cwd()+'/nod
 const {chromium}=loadPW();
 const [page,mode,out,arg,sz,fpsArg]=process.argv.slice(2);
 if(!page||!mode){ console.error('usage: see header'); process.exit(1); }
-const url='file://'+path.resolve(page)+'?still';
+// page may carry a query or hash (demo-logo.html?logo=name): kept, with still added
+const m=page.match(/^([^?#]*)(\?[^#]*)?(#.*)?$/); const url='file://'+path.resolve(m[1])+(m[2]?m[2]+'&still':'?still')+(m[3]||'');
 const b=await chromium.launch(); const set=async(pg,t)=>pg.evaluate(t=>window.__setT(t),t);
 const open=async s=>{ const pg=await b.newPage({viewport:{width:s,height:s}}); await pg.goto(url); await pg.waitForFunction(()=>typeof window.__setT==='function'); return pg; };
 if(mode==='frames'){ const s=+(sz||1080), fps=+(fpsArg||24); fs.mkdirSync(out,{recursive:true}); const pg=await open(s);
