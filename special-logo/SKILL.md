@@ -1,5 +1,5 @@
 ---
-name: logo-occasion-motion
+name: special-logo
 description: Turn a company logo into a short looping animation for a holiday, season or special event (Christmas, Lunar New Year, Halloween, Diwali, Pride, a launch, an anniversary, a sports event, a partnership), in which the logo itself transforms into the occasion and comes home again, art-directed in a real crafted style (cut paper, print, glass, clay, neon, photoreal…) and delivered as animated code or video. Use it whenever someone wants a seasonal, holiday or event version of a logo, a festive logo animation, a "Google Doodle" style treatment of their mark, a holiday social post or splash animation built from a brand mark, or asks to make their logo "do something" for an occasion, even if they don't use the word animation.
 ---
 
