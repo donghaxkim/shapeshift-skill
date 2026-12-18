@@ -29,13 +29,15 @@ with tempfile.TemporaryDirectory() as d:
     f0, fh = shot(a.t0, d + '/0.png'), shot(a.hold, d + '/h.png')
 lab = lambda im: cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32) * [100 / 255, 1, 1] - [0, 128, 128]
 S = a.size; sig = S * .006
-L0 = lab(cv2.GaussianBlur(f0, (0, 0), sig)); LH = lab(cv2.GaussianBlur(fh, (0, 0), sig * 2))
+L0 = lab(cv2.GaussianBlur(f0, (0, 0), sig)); LH = lab(cv2.GaussianBlur(fh, (0, 0), sig))   # same blur: edges compare like for like
 border = np.concatenate([L0[0], L0[-1], L0[:, 0], L0[:, -1]]); ground = np.median(border, 0)
 mask0 = (np.linalg.norm(L0 - ground, axis=2) > 25).astype(np.uint8)
 mask0 = cv2.morphologyEx(mask0, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 if mask0.sum() < 50: sys.exit('no mark found in frame 0 (is frame 0 the original logo on its ground?)')
 brand = np.median(L0[mask0 > 0], 0)
-dist = np.linalg.norm(LH - brand, axis=2); hb = (dist < 32).astype(np.uint8)          # brand-coloured in the hold
+bgH = np.median(np.concatenate([LH[0], LH[-1], LH[:, 0], LH[:, -1]]), 0)
+dist = np.linalg.norm(LH - brand, axis=2); dg = np.linalg.norm(LH - bgH, axis=2)
+hb = ((dist < 32) & (dist < dg)).astype(np.uint8)    # brand-coloured, and nearer the brand than the hold's own ground (edges on a new ground)
 k = max(3, int(S * .03) | 1)                                                         # texture gaps (dry brush, halftone, stitch
 hb = cv2.morphologyEx(hb, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))   #   rows) are the medium, not lost shape
 
