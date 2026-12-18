@@ -27,7 +27,7 @@ Ask for, in this order of preference: the logo as SVG; the company's website (th
 
 Keep a task list. Spend the time on ideas and craft, not on rendering. Steps marked *parallel* go to subagents when you can start them; when you can't, do them yourself in the same order and say in the delivery note which ones were not independent.
 
-1. **Read the mark and the brand world** (`references/read-the-mark.md`). The mark's construction (parts, angles, radii, gaps, stroke weight) and three observations true of no other logo. Then the brand world: the website's ground colour, brand colours, type, imagery, the brief's register ("premium", "playful"). The opening frame uses the brand's real ground.
+1. **Read the mark and the brand world** (`references/read-the-mark.md`). First run `python3 scripts/logo_prep.py logo.svg kits/logos/<name>`: every style kit reads the logo from it (parts, holes, colour, background, stroke width). The mark's construction (parts, angles, radii, gaps, stroke weight) and three observations true of no other logo. Then the brand world: the website's ground colour, brand colours, type, imagery, the brief's register ("premium", "playful"). The opening frame uses the brand's real ground.
 
 2. **Research, with pictures** (*parallel*, `references/research.md`). The company; the occasion's cues and its lesser-known crafts and rituals; crafts that share the mark's geometry; and precedent: real holiday logos, doodles, idents and studio work. Collect at least 6 visual references in `refs/`. Start from `references/precedents.md`.
 

@@ -1,0 +1,5 @@
+<!doctype html><html><style>html,body{margin:0;background:#000}canvas{width:540px;height:540px}</style><!-- New Year / any occasion: amber phosphor CRT, Bayer-dithered triangle, firework bursts, snow, the 1-bit icon set --><canvas id="c"></canvas><script src="dither.js"></script><script>
+const D=Dither(document.getElementById('c'),{res:270,medium:'crt',curvature:.16,palette:{bg:'#07090a',fg:'#ffb547',a:'#ff4d6d',b:'#ffe08a'},glow:.03,bloom:.3});
+window.__setT=t=>{D.resize(540);D.begin('bg');const H=300*Math.sqrt(3)/2;D.ramp([[250,268-2*H/3],[400,268+H/3],[100,268+H/3]],250,140,250,400,.95,.35,'bg','fg');D.dither({method:'bayer4'});
+D.burst(130,120,.45,{seed:2,ink:'a'});D.burst(380,150,.3,{seed:5,ink:'b',n:22,r:80});D.snow(t,{n:60,ink:'b'});['heart','star','clover','bat','pumpkin','diya','snowflake'].forEach((n,i)=>D.icon(n,60+i*63,460,2,{'#':1,'+':2,'*':3}));D.display(t,{k:1})};
+</script>

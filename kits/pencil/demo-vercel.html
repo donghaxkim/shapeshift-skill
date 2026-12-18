@@ -50,7 +50,7 @@ function draw(t,force){t=((t%T)+T)%T;t=Math.floor(t*12+1e-6)/12;if(t===last&&!fo
   K.line(L(A,B,.35),B,{grade:'6B',p:.55,id:61,over:[0,3],grow:lin(t,3.6,3.85)});
   // 4. erase to return: a zig-zag eraser sweep left to right
   if(er>0){const P=[];for(let i=0;i<=22;i++){const x=40+i*20+K.hash(i)*6,up=i%2;P.push([x+(up?60:-60),up?40:478])}   // scrubbing strokes, left to right
-    K.erase(P,{w:40,strength:.9,grow:er,soft:1.6});K.erase(P.map(p=>[p[0]+10,p[1]]),{w:30,strength:.7,grow:cl(er*1.08-.08),soft:1.2})}
+    K.erase(P,{w:40,strength:.9,grow:er,soft:1.6,hard:true});K.erase(P.map(p=>[p[0]+10,p[1]]),{w:30,strength:.7,grow:cl(er*1.08-.08),soft:1.2,hard:true})}
   // and the logo is scribbled back in with a soft 6B before it settles into the flat original
   if(t>3)K.hatch(TRI,{angle:-.62,spacing:1.7,grade:'6B',p:1,grow:lin(t,5.05,5.5),id:71,ragged:2,zig:true});
   K.fill(TRI,back);

@@ -1,25 +1,38 @@
-# Block print kit (woodblock / linocut)
+# Block print kit
 
-Use for: Christmas, Halloween, Thanksgiving, St Patrick's (and any occasion where a carved, printed, folk-craft look fits). Premium and calm; works on light paper or on a night-black block.
+Woodblock / linocut relief printing in code. You **carve** flat ink separations with gouge marks, then **press** them
+onto paper with one WebGL pass (per-ink misregistration, patchy coverage, flecks, rough edges, paper fibre, overprint).
+Fits winter / Christmas / New Year / Lunar New Year (folk-print tradition), Thanksgiving, Halloween (black key on orange).
 
-## How it works
-Like the real craft, two parts:
-1. **Marks**: you carve. Draw onto flat ink separations (up to four inks plus paper) with the kit's marks: `cut` (one gouge push: thin, swell, lift), `carve` (rows of cuts that clear ink to make tone and texture inside a shape), `edge`, `rod` (stalks, straw, branches with highlight and shading cuts), `bough` (fir), `line` (cord, ribbon). Never draw smooth vector shading or gradients; tone comes only from how much is carved away.
-2. **Press**: `BP.press(t, {k})` prints the separations onto paper: each ink slightly out of register, patchy coverage, flecks, rough edges, paper fibre, inks multiplying where they overlap. Animate `k` from 0 to 1 to go from the flat original logo into print, and back.
+## Marks
+- `BP.cut(x0,y0,x1,y1,w,ink,bow)` one straight push of the gouge (enters thin, swells, lifts out); `BP.cutAlong(pts,w,ink)` the same along a curve.
+- `BP.carve(shape,{angle,spacing,len,tone(x,y),width,seed})` rows of cuts that clear ink: texture and tone.
+- `BP.echo(shape,{side:'out'|'in',from,gap,count,width,fade,amount,clip})` rows of cuts that follow the outline at growing distances (ground carved around a form, or modelling along strokes). `amount` 0..1 cuts them in, row by row outward.
+- `BP.edge(shape,{inset,width})` white keyline just inside every edge. `BP.halo(shape,d)` a clear channel around a form.
+- `BP.rod`, `BP.bough`, `BP.line`, `BP.block(rect)` (hand-cut block outline), `BP.fill(shape,ink)`.
+- `BP.press(t,{k})`: k=0 clean flat separations (the original logo, exact colours), k=1 full print.
+- Shapes everywhere: a `Logo`, a Path2D (evenodd), one ring `[[x,y]..]`, or a list of rings.
 
-## Use
+## Motion
+Open on the flat logo, press texture comes in, the ground block is inked (a wipe), the gouge cuts in row by row,
+hold, reverse. Jitter the press at ~8 fps (`jitterFps`) so it boils like a stop-motion print run, not a video filter.
+
+## What makes it look fake (and what the kit does)
+Even tone and identical cuts (cuts vary in length/width/bow by seed, rows fade and break up with distance);
+clean vector edges (press roughens every edge and misregisters each ink); flat ink (patchy coverage, flecks, fibre).
+
+## Any logo
 ```html
-<canvas id="c"></canvas><script src="blockprint.js"></script>
-<script>
-const BP = BlockPrint(canvas, {paper:'#f2ede3', inks:{key:'#141315', a:'#dba040', b:'#dc3321', c:'#4f8066'}});
-function draw(t){ BP.begin('paper'); BP.fill(logoPts,'key'); BP.carve(logoPts,{angle:1.05, spacing:4.6, tone:()=>.5}); BP.press(t,{k}); }
-</script>
+<script src="../logo/logo.js"></script><script src="../logos/mercury/logo.js"></script><script src="blockprint.js"></script>
+const L=Logo(window.LOGO), BP=BlockPrint(canvas, BlockPrint.forLogo(L));   // inks, paper, mode from the logo
+BP.logo(L,{ink,carve}); BP.press(t,{k});                                    // ink: ground block 0..1, carve 0..1
 ```
-- Drawing space is 500×500; `BP.resize(px)` sets the output size. Everything must be a pure function of `t` (marks are seeded by `id`/`seed`).
-- Inks: `key` (usually the brand's dark), `a`, `b`, `c`; `'paper'` = no ink. Pick inks from the brand palette plus the occasion's accents. Keep to 2–4.
-- `jitterFps` (default 8): the press texture re-rolls 8 times a second, which gives the hand-printed boil. Use 0 for a still.
-- Motion that suits the medium: ink pressing in (k), cuts appearing in carving order, layers printing one ink at a time, a dark block "spreading" into a night, things hanging and swaying on cord.
+`BlockPrint.mode(L)` picks one of three treatments (override with `forLogo(L,{mode})`):
+- **thick** (`strokeWidth ≥ 36`, e.g. Whop): the mark is its own block in the brand ink; tone cuts carved inside each part along its long axis, lit-to-shaded across it, plus an edge keyline. A dark mark prints in key; a coloured mark in its own colour.
+- **thin** (thin strokes, e.g. Mercury): carving inside 9-unit strokes can't read, so the mark prints solid and a ground block in a tint of the brand colour is carved around it: a clear channel frees the mark, then echo cuts follow every stroke, hole and part outward, thinning with distance.
+- **reverse** (light mark on a coloured ground, e.g. Exa): white-line print. The brand ground is the block; the mark is carved out of it to paper; echo cuts ring the mark (kept a solid channel away so the mark doesn't thicken) and sparse tone cuts open the far ground. At k=0 the whole frame is the flat brand ground.
+Colours: `L.color` → key ink (dark) or ink b (coloured); `L.background` → block ink in reverse; ground tint = brand colour mixed 20–26% into white (`groundColor` to override), `paper` to override.
+Still struggles: very fine detail under ~4 units gets eaten by the press roughness; reverse mode's far ground is an even dash field (reads as pattern); the thin-mode ground block is a square only (no circle/organic block); a dark brand ground (Mercury #171721 / Whop #141212) is not a built-in mode yet (pass inks by hand).
+Field/iso-line code is original (Felzenszwalb EDT + marching squares written here).
 
-## Examples
-- `demo-vercel.html`: the triangle pressed and carved into a three-faced pyramid (kit test).
-- The "Winter block" piece (Vercel × Christmas: straw himmeli ornament on a fir branch in a night block) was the source of these marks and the press.
+Files: `blockprint.js`, `demo-vercel.html`, `demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html` wrappers, `test-*.png`, `tests.png`, `hero.png`, `winter-block-reference.html`.

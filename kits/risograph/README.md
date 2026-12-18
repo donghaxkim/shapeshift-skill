@@ -44,4 +44,25 @@ coarse on purpose — riso screens are visible).
   pinholes. - Crisp vector edges → stencil wander + rough dot thresholds. - Pure white paper → fibre, flecks, warm stock.
 - Too many screens at once reads as a "halftone filter": lean on flat solids + one or two screened areas (see demo).
 
-Files: `riso.js`, `demo-vercel.html` (`window.__setT`, `?still`), `hero.png` (t=3.6), `sheet.png`, `compare.png`, `refs/`.
+## Any logo
+`riso-logo.js` (load after `riso.js` and `../logo/logo.js`) separates any logo into plates from its brand colours:
+`const P = Riso.logo(canvas, Logo(window.LOGO), {mark, ground, paper, accent, shadow, thin})`, then
+`P.draw(t, {k, enter, leave})` (k flat→print; `enter` feeds the accent plates in; `leave` shrinks their dots away);
+`P.R` is the Riso underneath, `P.plan` says what it chose. The core API also takes logos directly: `fill/ramp/pool/knock`
+accept a Path2D and fill **evenodd** (holes stay holes, parts stay separate); `R.knock(shape, plate, choke)` can trap wider.
+- **Dark or coloured mark** (Mercury, Whop): the mark is one solid plate in `L.color` on stock (the brand's light ground
+  warmed toward cream); a light accent (cornflower for neutral marks, yellow for warm, fluoro pink otherwise) prints a
+  halftone pool behind it; a thick mark also gets an off-set line-screen shadow in a second ink, knocked out of the mark.
+- **Light mark on a coloured ground** (Exa): the ground colour is the plate, the mark is knocked out and is bare paper.
+  It prints inside a paper margin with dots opening at the foot. One plate defines the mark, so register slips can't
+  close a thin white stroke.
+- **Thin strokes** (`L.strokeWidth < 40`): the mark is never screened (always solid), its drum sits nearly in register
+  (`reg:{mark:.25}` — new per-plate `opts.reg`/`print({reg})`), no shadow; tone lives only around it.
+- Print got blotchier starvation islands (`opts.blotch`), drum ghosting (`opts.ghost`: solids lower on the sheet print
+  a touch lighter in the shape one drum-turn above, plus a faint trace on bare paper), and ragged/missing small dots in
+  pale tone.
+- Still struggles: the knockout mode is one ink only (a second ink over a dark ground barely shows); the warm-mark shadow
+  overprints the yellow pool as a muddy teal; very thin strokes (< ~5 units) would need `registration` lowered further.
+`demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html`, `test-*.png` (t=3.4, 1080), `tests.png`.
+
+Files: `riso.js`, `riso-logo.js`, `demo-logo.html`/`demo-logo.js`, `demo-vercel.html` (`window.__setT`, `?still`), `hero.png` (t=3.6), `sheet.png`, `compare.png`, `refs/`.

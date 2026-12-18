@@ -1,60 +1,12 @@
 <!doctype html><html><meta charset="utf-8"><title>Dither kit · Vercel</title>
 <style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
-<canvas id="c"></canvas><script src="dither.js"></script><script>
-// Kit test: the Vercel triangle on a 1-bit white-phosphor screen (classic Mac). 0–0.5 s flat logo; the screen comes on and
-// the picture resolves coarse → fine out of noise; light swings across a pyramid carried only by Atkinson dither;
-// a scanline wipe switches to text mode where glyphs scramble then lock into ASCII; a wipe back, then it coarsens
-// and settles into the flat logo.
-const T=6,C=document.getElementById('c');
+<canvas id="c"></canvas><script src="../logo/logo.js"></script><script src="dither.js"></script><script src="logo-demo.js"></script><script>
+// Kit test: the Vercel triangle on a 1-bit white-phosphor screen (classic Mac), through the same any-logo pipeline.
+// The silhouette stays the exact flat triangle in the hold: light is carried only by Atkinson dither inside it,
+// a 1-px keyline keeps the outline, a dithered shadow falls on the ground. ?medium=crt|lcd|eink|thermal
 const Q=new URLSearchParams(location.search),MED=Q.get('medium')||'crt';
-const PRESET={crt:{palette:{bg:'#eef1ef',fg:'#0b0c0d'}},lcd:{palette:{bg:'#c4cfa1',fg:'#2c3a2a'}},eink:{palette:{bg:'#e4e2da',fg:'#262628'}},thermal:{palette:{bg:'#f7f4ec',fg:'#1d1f26'}}};
-const D=Dither(C,Object.assign({res:270,medium:MED,curvature:.09,mask:0,bloom:.16,fps:12,outside:'#0c0d0d'},PRESET[MED]));
-const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b,c,d)=>ss((t-a)/(b-a))*(1-ss((t-c)/(d-c)));
-const H=300*Math.sqrt(3)/2,cx=250,cy=272,A=[cx,cy-2*H/3],B=[cx+150,cy+H/3],Dd=[cx-150,cy+H/3],O=[cx+6,cy+H/3-H*0.36];
-// face normals of a low pyramid (apex toward the viewer, a little up)
-const N=[[.62,-.36,.7],[-.62,-.36,.7],[0,.72,.7]].map(n=>{const l=Math.hypot(...n);return n.map(x=>x/l)});
-function scene(t,shade,lightA,floor=1){
-  D.begin('bg');
-  // floor: a faint falling tone below the horizon so the dither scatters sparse dots
-  D.ramp([[0,cy+H/3-2],[500,cy+H/3-2],[500,500],[0,500]],0,cy+H/3,0,500,.03*shade*floor,.18*shade*floor);
-  // cast shadow, away from the light
-  const L=[Math.cos(lightA),Math.sin(lightA)*.35-.25,.75],ln=Math.hypot(...L);L.forEach((x,i)=>L[i]=x/ln);
-  if(shade>0){const sx=-L[0]*120*shade;D.g.globalAlpha=.55*shade;D.fill([Dd,B,[B[0]+sx,B[1]+22],[Dd[0]+sx,Dd[1]+22]],'fg');D.g.globalAlpha=1}
-  const faces=[[A,B,O,0],[A,O,Dd,1],[Dd,O,B,2]];
-  if(shade<=0){D.fill([A,B,Dd],'fg');return}
-  for(const[p,q,r,i]of faces){const lit=Math.max(0,N[i][0]*L[0]+N[i][1]*L[1]+N[i][2]*L[2]);const tone=1-shade*(.06+.86*Math.pow(lit,1.6));
-    // a slight ramp along each face so the dither texture changes across it
-    D.ramp([p,q,r],p[0],p[1],(q[0]+r[0])/2,(q[1]+r[1])/2,tone,Math.min(1,tone+.12*shade))}
-}
-function draw(t){t=((t%T)+T)%T;
-  const k=win(t,.5,1.0,5.35,5.85);
-  const fine=win(t,.65,1.45,4.95,5.6);                 // coarse → fine resolution
-  const shade=win(t,1.45,2.15,4.2,4.9);                 // the pyramid's light
-  const lightA=Math.PI*(.15+.7*ss((t-1.3)/3.0));        // light swings left → right
-  const text=win(t,3.0,3.15,4.35,4.5);                  // text mode window
-  scene(t,shade,lightA);
-  const lv=[8,4,2,1],blk=lv[Math.min(3,Math.floor(fine*3.999))];
-  const fr=Math.floor(t*12),noise=blk===1?(1-ss((t-1.0)/.5))*.12*(t<3?1:0):0;
-  D.dither({method:'atkinson',block:blk,noise,frame:fr});
-  if(blk===1&&shade>.02)D.outline([A,B,Dd],'fg');
-  let wipe=-1;
-  if(t>=2.95&&t<4.55){
-    // text mode: glyphs scramble then lock, top to bottom; the beam wipes the mode change in and out
-    const wi=cl((t-2.95)/.3),wo=cl((t-4.25)/.3);
-    const lock=(c,r)=>{const l=3.15+r*.016+D.hash(c*7.7+r*3.1)*.45;return cl((l-t)/.35)};
-    const before=new Uint8Array(D.screen());scene(t,shade,lightA,0);
-    D.ascii({cell:[5,8],ramp:" .:-=+*%#@",edges:true,scramble:lock,frame:fr,gamma:.9});
-    const typed=cl((t-3.55)/.5)*13;D.type('$ vercel --prod',3,2,typed,t);
-    const S=D.screen(),R=D.res();
-    // keep the old picture below the beam (wiping in) / above the beam (wiping out)
-    const yIn=Math.floor(wi*R),yOut=Math.floor(wo*R);
-    for(let y=0;y<R;y++){const keepOld=y>=yIn||y<yOut;if(keepOld)for(let x=0;x<R;x++)S[y*R+x]=before[y*R+x]}
-    if(wi<1)wipe=wi;else if(wo>0&&wo<1)wipe=wo;
-  }
-  D.display(t,{k,wipe});
-}
-let now=0;window.__setT=t=>{now=t;draw(t)};
-function size(){D.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}
-size();addEventListener('resize',size);
-if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(Math.floor((n-t0)/1000*12)/12);requestAnimationFrame(f)})}
+const PRESET={crt:{bg:'#eef1ef',fg:'#0b0c0d'},lcd:{bg:'#c4cfa1',fg:'#2c3a2a'},eink:{bg:'#e4e2da',fg:'#262628'},thermal:{bg:'#f7f4ec',fg:'#1d1f26'}};
+const H=300*Math.sqrt(3)/2,cx=250,cy=272,tri=[[cx,cy-2*H/3],[cx+150,cy+H/3],[cx-150,cy+H/3]];
+const L=Logo({parts:[{outer:tri,holes:[],area:H*150}],box:[100,cy-2*H/3,400,cy+H/3],color:'#000',background:null,strokeWidth:300});
+DitherLogoDemo(document.getElementById('c'),L,{palette:PRESET[MED]||PRESET.crt,medium:MED,curvature:.07,prompt:'$ vercel --prod',res:270});
 </script></html>

@@ -34,6 +34,27 @@ Options: `fabric`, `threads:{name:hex}`, `thread` (default stitch width in units
 - **Floating on the cloth.** The kit adds a cast shadow, contact darkening and pucker. Linen weave shows between hand stitches.
 - **Cross-stitch kitsch.** Cross-stitch exists as a mode, but use satin and fill for brands.
 
+## Any logo
+Load the shared loader and a prepared logo, then hand the `Logo` to the kit:
+```html
+<script src="../logos/exa/logo.js"></script><script src="../logo/logo.js"></script><script src="embroidery.js"></script>
+<script>const L=Logo(window.LOGO);const E=Embroidery(canvas,{fabric,ground,threads:{key:L.color}});
+E.begin();E.logo(L,{c:'key'});E.sew(t,{k,progress});</script>
+```
+`E.logo(L,o)` digitises the mark the way a machine embroiderer would and returns the mode it chose:
+- **Bold marks** (`L.strokeWidth` ≥ 36, e.g. Whop): per part, a tatami fill (`E.fill` now takes a list of rings, even-odd, so holes stay holes), then a padded satin border along every ring, outer edges and holes alike (`E.edgeBorder`). Border width is clipped where the shape narrows, so small parts don't fill in.
+- **Thin marks** (< 36, e.g. Mercury, Exa): a low tatami underlay, then **satin along the strokes** (`E.strokeSatin`). Every edge point sends a stitch across the stroke to the opposite edge (found by ray-casting a raster mask of the mark), so the stitch direction follows the stroke and turns at bends. Where a ray finds no clean opposite edge (corners, joins) it stops at the medial line (a distance transform tells it when another edge is nearer), so strokes meet on a mitre with a small fill knot under it, like a digitised join.
+- Options: `mode:'satin'|'fill'`, `thinBelow`, `angle` (fill angle), `border`, `len`, `spacing`, `satin:{spacing,slant,maxSpan,fanReach}`. Lower-level: `E.mask(L)`, `E.dist(L)`, `E.edge(L,ring,sp)`, `E.cast(L,p,n,max)`.
+- Any `{path:Path2D(evenodd), polys(), parts, strokeWidth}` works, not only the loader's.
+
+**Colour.** Thread = `L.color`; `ground` (new option) is the flat brand ground shown at k=0 (`L.background` or the brand's ground); `fabric` is the cloth at k=1. `demo-logo.html` uses natural linen leaning toward the ground for light grounds, and cloth dyed in the ground colour for dark or coloured grounds (Exa blue, Whop #141212). Ink on the cloth is relative to the ground, so a light transfer (chalk) on a dark or coloured cloth works; the demo uses blue pen on light cloth and chalk on dark. Pure white marks are sewn in off-white thread.
+
+**Fill no longer reads as carbon fibre.** Fill stitch lengths vary ±28 % (`vary`), rows drift with thread tension and each stitch tilts slightly (`wobble`), so the sheen breaks up stitch by stitch; sheen also varies per thread and in soft bundles, per-stitch albedo varies more, and loose fibres (fuzz) stray off ~40 % of stitches.
+
+**What still struggles.** Joins where three or more strokes meet (Exa's apex and side vertices) are a fill knot with a few stray fan stitches from the concave corners: it reads as embroidery, but a human digitiser would lay one deliberate turning satin there. Bold fills (Whop) read as a grainy, dashed texture at 1080 rather than smooth tatami. Very thin strokes (< ~5 units) give satin only a couple of threads wide: raise to 1080+ or use `E.run`/`E.stem` along the rings instead. Stroke detection is by `L.strokeWidth`, one number per logo; a logo mixing a thick body with hairlines gets one mode for all of it.
+
+`demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html` wrappers, `test-mercury.png`, `test-exa.png`, `test-whop.png` (1080 holds), `tests.png` (flat above, embroidered below).
+
 ## Files
 `embroidery.js` (module) · `demo-vercel.html` (6 s loop, `?still`, `window.__setT`) · `marks.html`/`marks.png` (every mark once: satin heart, shamrock, zari gold border and stem, running/split, French knots, cross-stitch) · `hero.png` (t=3.8) · `sheet.png` · `compare.png` (hero beside Met/AIC pieces) · `refs/` + `refs/SOURCES.md`.
 

@@ -30,7 +30,7 @@ const hex=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');
 
 const VS='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0,1);}';
 const FS=`precision highp float;varying vec2 u;
-uniform sampler2D tA,tG,tS,tL,tP;uniform float tws,k,px,sheen,weave,pucker,fuzz;uniform vec3 Fab,Met,Lt;
+uniform sampler2D tA,tG,tS,tL,tP;uniform float tws,k,px,sheen,weave,pucker,fuzz;uniform vec3 Fab,Met,Lt,Gr;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return v(p)*.5+v(p*2.1+7.)*.3+v(p*4.3+3.)*.2;}
@@ -66,8 +66,11 @@ void main(){vec2 q=u*500.;vec4 A=texture2D(tA,u),G=texture2D(tG,u);
  fab*=1.+cos(ph)*dot(pp,normalize(L.xy))*.11*ring*pucker+(fb(q*.012)-.5)*.06*weave;
  fab*=1.+dot(-gL*7.,L.xy)*.35*pucker;
  // flat ink printed on cloth sits in the weave
- vec3 inkc=A.rgb;float flatOnly=1.-smoothstep(.03,.2,G.b);
- fab*=mix(vec3(1.),inkc,flatOnly)*mix(1.,.94+.06*max(top,und),1.-step(.99,min(inkc.r,min(inkc.g,inkc.b))));
+ // (ink is relative to the flat ground: darker ink multiplies into the cloth, lighter ink, e.g. chalk on a dark
+ //  or coloured cloth, lies on top of it)
+ vec3 inkc=A.rgb;float flatOnly=1.-smoothstep(.03,.2,G.b);vec3 ir=inkc/max(Gr,vec3(.03));float hasInk=smoothstep(.01,.04,distance(inkc,Gr))*flatOnly;
+ float lighter=cl((max(ir.r,max(ir.g,ir.b))-1.)*3.);
+ fab=mix(fab,mix(fab*min(ir,vec3(1.)),inkc*(.8+.2*max(top,und))*(.9+.2*fl),lighter)*(.94+.06*max(top,und)),hasInk);
  // cast shadow of the raised stitching + contact darkening
  vec2 ld=normalize(L.xy);
  float occ=0.;for(int i=1;i<=4;i++){float d=float(i)*1.15;occ=max(occ,H(tS,u+ld*d/500.)-hS*.9-d*.03);}
@@ -83,14 +86,15 @@ void main(){vec2 q=u*500.;vec4 A=texture2D(tA,u),G=texture2D(tG,u);
  vec3 Hv=normalize(L+vec3(0,0,1));
  float TH=dot(T,Hv),TL=dot(T,L);
  float sinTH=sqrt(max(0.,1.-TH*TH));
- float spec=(pow(sinTH,60.)*.85+pow(sinTH,12.)*.1)*(1.+sv*.9)*smoothstep(.42,.75,hg);
+ float bun=fb(q*.07+P.r*.6);float spec=(pow(sinTH,60.)*.85+pow(sinTH,12.)*.1)*cl(.5+sv*1.4+(bun-.5)*.7)*1.1*smoothstep(.42,.75,hg);
  float dif=mix(max(0.,dot(n,L)),sqrt(max(0.,1.-TL*TL)),.5);
  float ao=mix(.55,1.,smoothstep(.25,.9,hg));
  float metal=1.-smoothstep(.05,.14,distance(A.rgb,Met));
  float steel=1.-smoothstep(.02,.05,distance(A.rgb,vec3(.78,.79,.81)));metal=max(metal,steel);
  float fz=(fb(q*3.1)-.5)*fuzz;
  vec3 base=A.rgb*(1.+fz*.4);
- vec3 thr=base*(.32+.78*dif)*ao+spec*sheen*ao*mix(vec3(.88,.9,.95)*(.5+.4*dot(base,vec3(.33))+.12),A.rgb*1.9+.1,metal);
+ float lb=dot(base,vec3(.3,.59,.11));vec3 sc=mix(vec3(.88,.9,.95)*(.5+.4*lb+.12),mix(vec3(.9),base*1.5+.12,.45)*(.6+.3*lb),cl(length(base-vec3(lb))*3.));
+ vec3 thr=base*(mix(.4,.6,lb)+.8*dif)*ao+spec*sheen*ao*mix(sc,A.rgb*1.9+.1,metal);
  thr=mix(thr,base*.15+spec*A.rgb*2.4*ao,metal*.55);
  float edge=cov*(1.+fz*.8*(1.-cov));
  vec3 emb=mix(fab,thr,cl(edge));
@@ -100,7 +104,7 @@ window.Embroidery=function(canvas,opts={}){
   const U=500,mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d')]};
   const[MA,a]=mk(),[MG,gG]=mk(),[MP,gP]=mk(),[MR,gR]=mk(),[MS,gS]=mk(),[ML,gL]=mk();
   const gl=canvas.getContext('webgl',{preserveDrawingBuffer:true,antialias:false});
-  const cfg=Object.assign({fabric:'#e8e1d2',sheen:1,weave:1,pucker:1,fuzz:1,light:[-.55,-.7,.62],metal:'#c9a24a',thread:1.5},opts);
+  const cfg=Object.assign({fabric:'#e8e1d2',ground:'#ffffff',sheen:1,weave:1,pucker:1,fuzz:1,light:[-.55,-.7,.62],metal:'#c9a24a',thread:1.5},opts);
   cfg.threads=Object.assign({key:'#151517',white:'#f1eee6',gold:'#c9a24a',red:'#b8262b',green:'#2f7a46',pink:'#e58aa8',blue:'#2f56a3'},opts.threads||{});
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
   const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);
@@ -118,7 +122,7 @@ window.Embroidery=function(canvas,opts={}){
   // flat layer (printed on the fabric, not stitched)
   const toPath=s=>{if(s instanceof Path2D)return s;const p=new Path2D();s.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();return p};
   E.path=toPath;
-  E.flat=(s,c,al=1)=>E.flatOps.push(g=>{g.globalAlpha=al;g.fillStyle=col(c);g.fill(toPath(s));g.globalAlpha=1});
+  E.flat=(s,c,al=1)=>E.flatOps.push(g=>{g.globalAlpha=al;g.fillStyle=col(c);g.fill(toPath(s),'evenodd');g.globalAlpha=1});
   E.ink=(pts,c,w=1,al=1,dash)=>E.flatOps.push(g=>{g.globalAlpha=al;g.strokeStyle=col(c);g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.setLineDash(dash||[]);
     g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.stroke();g.setLineDash([]);g.globalAlpha=1});
   // ---- the primitive: one stitch (thread lying between two needle holes)
@@ -146,20 +150,26 @@ window.Embroidery=function(canvas,opts={}){
     return inset};
   const norm=v=>{const l=Math.hypot(v[0],v[1])||1;return[v[0]/l,v[1]/l]};
   // row/segment intersections of a polygon with lines at angle `ang`, offset r from centre
+  // pts: one polygon, or a list of rings (outer + holes, even-odd) so shapes with holes fill correctly
+  const rings=pts=>Array.isArray(pts[0][0])?pts:[pts];
   const rows=(pts,ang,sp)=>{const c=Math.cos(ang),s=Math.sin(ang),out=[];let lo=1e9,hi=-1e9;
-    const P=pts.map(p=>{const x=p[0]*c+p[1]*s,y=-p[0]*s+p[1]*c;lo=Math.min(lo,y);hi=Math.max(hi,y);return[x,y]});
-    for(let y=lo+sp*.5,row=0;y<hi;y+=sp,row++){const xs=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];
+    const RS=rings(pts).map(r=>r.map(p=>{const x=p[0]*c+p[1]*s,y=-p[0]*s+p[1]*c;lo=Math.min(lo,y);hi=Math.max(hi,y);return[x,y]}));
+    for(let y=lo+sp*.5,row=0;y<hi;y+=sp,row++){const xs=[];for(const P of RS)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];
         if((a[1]<=y)!==(b[1]<=y))xs.push(a[0]+(y-a[1])/(b[1]-a[1])*(b[0]-a[0]))}
       xs.sort((p,q)=>p-q);for(let i=0;i+1<xs.length;i+=2)out.push({row,y,x0:xs[i],x1:xs[i+1]})}
     return{out,back:(x,y)=>[x*c-y*s,x*s+y*c]}};
   // fill (tatami) stitch: staggered rows of stitches, sewn back and forth
-  E.fill=(pts,o={})=>{const ang=o.angle??0,sp=o.spacing??1.25,len=o.len??7,seed=o.seed??5,w=o.w??sp*1.35,stag=o.stagger??.36,inset=o.inset??0;
+  E.fill=(pts,o={})=>{const ang=o.angle??0,sp=o.spacing??1.25,len=o.len??7,seed=o.seed??5,w=o.w??sp*1.6,stag=o.stagger??.36,inset=o.inset??0;
     const{out,back}=rows(pts,ang,sp);
     for(const r of out){const x0=r.x0+inset,x1=r.x1-inset;if(x1-x0<1)continue;const dir=r.row%2?-1:1;
-      const off=((r.row*stag+hash(seed*3+r.row)*.12)%1)*len,xs=[x0];for(let x=x0-len+off+len;x<x1-len*.35;x+=len)if(x>x0+len*.35)xs.push(x);xs.push(x1);
+      // stitch length varies ±vary around len (the stagger still leaves faint diagonals, but no regular lattice)
+      const vary=o.vary??.28,wob=o.wobble??.45;
+      const off=((r.row*stag+hash(seed*3+r.row)*.12)%1)*len,xs=[x0];let k=0;for(let x=x0+off;x<x1-len*.35;x+=len*(1+(hash(seed*31+r.row*17+k++)-.5)*2*vary))if(x>x0+len*.35)xs.push(x);xs.push(x1);
       const seg=[];for(let i=0;i+1<xs.length;i++)seg.push([xs[i],xs[i+1]]);if(dir<0)seg.reverse();
-      for(const[a0,a1]of seg){const id=seed*7919+r.row*131+Math.round(a0);const yj=J(id,3)*.22,p=back(a0+J(id,5)*.3,r.y+yj),q=back(a1+J(id,9)*.3,r.y+yj+J(id,13)*.2);
-        dir>0?E.stitch(p[0],p[1],q[0],q[1],{c:o.c,w:w*(.9+hash(id)*.2)}):E.stitch(q[0],q[1],p[0],p[1],{c:o.c,w:w*(.9+hash(id)*.2)})}}};
+      // rows drift (thread tension) and each stitch tilts a little: the sheen breaks up stitch by stitch
+      const dr=y=>Math.sin(y*.041+r.row*.23+seed)*wob*.7+Math.sin(y*.13+r.row*.71)*wob*.3;
+      for(const[a0,a1]of seg){const id=seed*7919+r.row*131+Math.round(a0);const yj=J(id,3)*.3,tl=J(id,13)*wob*1.4,p=back(a0+J(id,5)*.4,r.y+yj+dr(a0)-tl*.5),q=back(a1+J(id,9)*.4,r.y+yj+dr(a1)+tl*.5);
+        const ww=w*(.84+hash(id)*.34);dir>0?E.stitch(p[0],p[1],q[0],q[1],{c:o.c,w:ww,lift:o.lift}):E.stitch(q[0],q[1],p[0],p[1],{c:o.c,w:ww,lift:o.lift})}}};
   // satin across a small shape at one angle (stitches span the whole width)
   E.satinFill=(pts,o={})=>{const ang=o.angle??.6,sp=o.spacing??.9,seed=o.seed??9,w=o.w??cfg.thread;if(o.pad!==false)E.pad(pts,o.pad??.45);
     const{out,back}=rows(pts,ang,sp);for(const r of out){const id=seed*733+r.row,p=back(r.x0+J(id,3)*.3,r.y),q=back(r.x1+J(id,7)*.3,r.y+J(id,5)*.15);E.stitch(p[0],p[1],q[0],q[1],{c:o.c,w:w*(.92+hash(id)*.16)})}};
@@ -183,20 +193,81 @@ window.Embroidery=function(canvas,opts={}){
       for(const x of row){const cx=x+cell/2,cy=y+cell/2;E.stitch(cx-r,cy+r,cx+r,cy-r,{c:o.c,w:o.w??cell*.3})}
       for(const x of row.slice().reverse()){const cx=x+cell/2,cy=y+cell/2;E.stitch(cx-r,cy-r,cx+r,cy+r,{c:o.c,w:o.w??cell*.3})}}};
 
+  // ---- any logo. L = Logo(window.LOGO) from ../logo/logo.js (or {path:Path2D(evenodd), polys:()=>rings, strokeWidth}).
+  // A raster mask of the mark (4 px/unit) answers inside tests fast; rays from the edge find the opposite edge.
+  E.mask=(L,res=4)=>{if(L._emask)return L._emask;const n=500*res,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',{willReadFrequently:true});
+    g.setTransform(res,0,0,res,0,0);g.fillStyle='#fff';g.fill(L.path,'evenodd');const d=g.getImageData(0,0,n,n).data;
+    return L._emask=(x,y)=>{const i=Math.floor(x*res),j=Math.floor(y*res);return i>=0&&j>=0&&i<n&&j<n&&d[(j*n+i)*4]>127}};
+  // distance (units) from a point inside the mark to the nearest edge: chamfer transform of the mask at 2 px/unit
+  E.dist=L=>{if(L._edist)return L._edist;const ins=E.mask(L),R=2,n=500*R,D=new Float32Array(n*n),a=1/R,b=Math.SQRT2/R;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++)D[j*n+i]=ins((i+.5)/R,(j+.5)/R)?1e9:0;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i;if(!D[k])continue;let v=D[k];if(i)v=Math.min(v,D[k-1]+a);if(j){v=Math.min(v,D[k-n]+a);if(i)v=Math.min(v,D[k-n-1]+b);if(i<n-1)v=Math.min(v,D[k-n+1]+b)}D[k]=v}
+    for(let j=n-1;j>=0;j--)for(let i=n-1;i>=0;i--){const k=j*n+i;if(!D[k])continue;let v=D[k];if(i<n-1)v=Math.min(v,D[k+1]+a);if(j<n-1){v=Math.min(v,D[k+n]+a);if(i<n-1)v=Math.min(v,D[k+n+1]+b);if(i)v=Math.min(v,D[k+n-1]+b)}D[k]=v}
+    return L._edist=(x,y)=>{const i=Math.floor(x*R),j=Math.floor(y*R);return i<0||j<0||i>=n||j>=n?0:D[j*n+i]}};
+  const ringLen=r=>{let s=0;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];s+=Math.hypot(b[0]-a[0],b[1]-a[1])}return s};
+  const sampleRing=(r,n)=>{const Ls=[0];for(let i=1;i<=r.length;i++){const a=r[i-1],b=r[i%r.length];Ls.push(Ls[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
+    const T=Ls[Ls.length-1],out=[];let j=0;for(let k=0;k<n;k++){const s=k/n*T;while(Ls[j+1]<s)j++;const a=r[j],b=r[(j+1)%r.length],u=(s-Ls[j])/((Ls[j+1]-Ls[j])||1);out.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u])}return out};
+  // edge frame: points every `sp` units round a ring with a smoothed normal pointing into the mark
+  E.edge=(L,ring,sp,smooth=1.6)=>{const ins=E.mask(L),n=Math.max(8,Math.round(ringLen(ring)/sp)),P=sampleRing(ring,n),k=Math.max(1,Math.round(smooth/sp));
+    let F=P.map((p,i)=>{const a=P[(i-k+n)%n],b=P[(i+k)%n],d=norm([b[0]-a[0],b[1]-a[1]]);return{p,n:[-d[1],d[0]]}});
+    let vote=0;for(const f of F)vote+=(ins(f.p[0]+f.n[0]*.9,f.p[1]+f.n[1]*.9)?1:0)-(ins(f.p[0]-f.n[0]*.9,f.p[1]-f.n[1]*.9)?1:0);
+    if(vote<0)F.forEach(f=>{f.n=[-f.n[0],-f.n[1]]});return F};
+  // distance from an edge point along n until the ray leaves the mark (the opposite edge), up to max
+  E.cast=(L,p,n,max)=>{const ins=E.mask(L);let s=.35;while(s<max&&ins(p[0]+n[0]*s,p[1]+n[1]*s))s+=.2;let lo=s-.2,hi=s;
+    if(s>=max)return max;for(let i=0;i<5;i++){const m=(lo+hi)/2;ins(p[0]+n[0]*m,p[1]+n[1]*m)?lo=m:hi=m}return(lo+hi)/2};
+  // satin that runs along the strokes of a thin logo: from every edge point a stitch crosses the stroke to the opposite
+  // edge, so stitch direction follows the stroke and turns at bends and joins. Both edges of a stroke send stitches
+  // (each at 2×spacing), which interleave into one column, like zig-zag satin.
+  E.strokeSatin=(L,o={})=>{const sw=L.strokeWidth||10,w=o.w??cfg.thread,sp=(o.spacing??.95)*2,cap=o.maxSpan??sw*1.22,seed=o.seed??21;let r=0;
+    for(const ring of L.polys()){r++;const F=E.edge(L,ring,sp);F.forEach((f,i)=>{const id=seed*100003+r*4099+i,p=f.p,n=f.n,
+        // tilt a little off the normal so the columns aren't combed straight (stitches lean along the stroke)
+        tl=(o.slant??.12)+J(id,17)*.12,ca=Math.cos(tl),sa=Math.sin(tl),m=[n[0]*ca-n[1]*sa,n[0]*sa+n[1]*ca],d=E.cast(L,p,m,cap);
+        if(d<w*.9)return;let a1=d-w*.4+J(id,5)*.3;const a0=w*.4+J(id,3)*.25;
+        // no clean opposite edge (a corner or a join): stop where the ray crosses the medial axis, i.e. once another
+        // edge is nearer than our own. Neighbouring strokes then meet on a mitre line and the stitch direction turns there.
+        const DT=E.dist(L);let mx=0;for(let s=0;s<d;s+=.5)mx=Math.max(mx,DT(p[0]+m[0]*s,p[1]+m[1]*s));
+        if(d>=cap||d>2.24*mx+1.2){let s=w;for(;s<cap;s+=.25){if(DT(p[0]+m[0]*s,p[1]+m[1]*s)<s*.985-.6)break}a1=Math.min(s+.7,sw*(o.fanReach??.62))+J(id,5)*.5}
+        if(a1-a0<.5)return;E.stitch(p[0]+m[0]*a0,p[1]+m[1]*a0,p[0]+m[0]*a1,p[1]+m[1]*a1,{c:o.c,w:w*(.9+hash(id)*.2),lift:o.lift})})}};
+  // satin border along every ring (outer edges and holes), outer edge exact, width clipped where the shape is narrow
+  E.edgeBorder=(L,width=7,o={})=>{const w=o.w??cfg.thread,sp=o.spacing??1.4,seed=o.seed??31;let r=0;
+    for(const ring of(o.rings||L.polys())){r++;const F=E.edge(L,ring,sp,o.smooth??2.4);F.forEach((f,i)=>{const id=seed*100003+r*4099+i,p=f.p,n=f.n,
+        d=Math.min(width*(1+J(id,7)*.12),E.cast(L,p,n,width*2.2)*.48);if(d<w*.8)return;const a0=w*.42+J(id,3)*.2;
+        E.stitch(p[0]+n[0]*d,p[1]+n[1]*d,p[0]+n[0]*a0,p[1]+n[1]*a0,{c:o.c,w:w*(.9+hash(id)*.2),lift:o.lift})})}};
+  // the whole logo, digitised the way a machine embroiderer would: thin marks → underlay + satin along the strokes;
+  // bold marks → fill (tatami) per part, holes kept, then a padded satin border round every edge. Returns the mode.
+  E.logo=(L,o={})=>{const sw=L.strokeWidth||40,thin=o.mode?o.mode==='satin':sw<(o.thinBelow??36),c=o.c||'key',seed=o.seed??1;
+    if(thin){E.pad(L.path,o.pad??.55);
+      E.fill(L.polys(),{angle:(o.angle??.4)+1.2,spacing:1.5,len:Math.max(4,Math.min(12,sw*.45)),w:cfg.thread*.95,c,seed:seed*7,stagger:.37,lift:-.2});
+      E.strokeSatin(L,Object.assign({c,seed:seed*3+20},o.satin));}
+    else{const bw=o.border??Math.max(4.5,Math.min(9,sw*.15));
+      L.parts.forEach((P,i)=>{const rs=[P.outer,...P.holes];E.pad(P.path,o.pad??.3);
+        E.fill(rs,{angle:(o.angle??-.42)+(o.partTurn??0)*i,seed:seed*13+i,len:o.len??16,spacing:o.spacing??1.5});});
+      L.parts.forEach((P,i)=>E.edgeBorder(L,bw,{c,seed:seed*5+i,rings:[P.outer,...P.holes]}));}
+    return thin?'satin':'fill'};
+
   // ---- render the queue into the G-buffer, then the material pass
   const drawStitch=(s0,f=1)=>{let s=s0,X1=mix(s.x0,s.x1,f),Y1=mix(s.y0,s.y1,f),L0=Math.hypot(X1-s.x0,Y1-s.y0);if(L0<.05)return;
     const hs=Math.min(L0*.2,s.w*.2),ux=(X1-s.x0)/L0,uy=(Y1-s.y0)/L0;s={...s0,x0:s.x0+ux*hs,y0:s.y0+uy*hs};const x1=X1-ux*hs*(f<1?0:1),y1=Y1-uy*hs*(f<1?0:1),dx=x1-s.x0,dy=y1-s.y0,L=Math.hypot(dx,dy);
-    const th=Math.atan2(dy,dx),R=Math.round(127.5+127*Math.cos(2*th)),G=Math.round(127.5+127*Math.sin(2*th)),c=rgb(s.c),v=1+(hash(s.id*3.1)-.5)*.08;
+    const th=Math.atan2(dy,dx),R=Math.round(127.5+127*Math.cos(2*th)),G=Math.round(127.5+127*Math.sin(2*th)),c=rgb(s.c),v=1+(hash(s.id*3.1)-.5)*.14;
     a.strokeStyle=`rgb(${c[0]*v|0},${c[1]*v|0},${c[2]*v|0})`;a.lineWidth=s.w;a.beginPath();a.moveTo(s0.x0+ux*hs*.3,s0.y0+uy*hs*.3);a.lineTo(X1-ux*hs*.3,Y1-uy*hs*.3);a.stroke();
     gP.strokeStyle=`rgb(${hash(s.id*1.7)*255|0},${hash(s.id*2.9)*255|0},0)`;gP.lineWidth=s.w;gP.beginPath();gP.moveTo(s.x0,s.y0);gP.lineTo(x1,y1);gP.stroke();
     const ex=dx/L,ey=dy/L,lift=s.lift;
     gG.strokeStyle=`rgb(${R},${G},${Math.round(110+lift*60)})`;gG.lineWidth=s.w;gG.beginPath();gG.moveTo(s.x0,s.y0);gG.lineTo(x1,y1);gG.stroke();
     const sh=Math.min(L*.3,s.w*.7);gG.strokeStyle=`rgb(${R},${G},${Math.round(200+lift*55)})`;gG.lineWidth=s.w*.5;gG.beginPath();gG.moveTo(s.x0+ex*sh,s.y0+ey*sh);gG.lineTo(x1-ex*sh,y1-ey*sh);gG.stroke();
-    gG.strokeStyle=`rgb(${R},${G},255)`;gG.lineWidth=s.w*.2;gG.beginPath();gG.moveTo(s.x0+ex*sh*1.6,s.y0+ey*sh*1.6);gG.lineTo(x1-ex*sh*1.6,y1-ey*sh*1.6);if(L>sh*3.4)gG.stroke();};
+    gG.strokeStyle=`rgb(${R},${G},255)`;gG.lineWidth=s.w*.2;gG.beginPath();gG.moveTo(s.x0+ex*sh*1.6,s.y0+ey*sh*1.6);gG.lineTo(x1-ex*sh*1.6,y1-ey*sh*1.6);if(L>sh*3.4)gG.stroke();
+    // fibre fuzz: a few loose fibres stray off the stitch (lighter, fine, low) so the thread surface isn't machined
+    if(f>=1&&cfg.fuzz>0&&!s.noFuzz){const nh=hash(s.id*7.31)<.38*cfg.fuzz?(hash(s.id*1.9)<.3?2:1):0;
+      for(let h=0;h<nh;h++){const hu=hash(s.id*3.7+h),ha=th+(hash(s.id*5.3+h)-.5)*2.6,hl=(.9+hash(s.id*8.1+h)*2.2)*cfg.thread/2.3,
+        sx=mix(s.x0,x1,hu)+(-ey)*s.w*(hash(s.id*9.7+h)-.5)*.8,sy=mix(s.y0,y1,hu)+ex*s.w*(hash(s.id*9.7+h)-.5)*.8,
+        hx=sx+Math.cos(ha)*hl,hy=sy+Math.sin(ha)*hl,bx=(sx+hx)/2+Math.cos(ha+1.57)*hl*.3*(hash(s.id+h)-.5),by=(sy+hy)/2+Math.sin(ha+1.57)*hl*.3*(hash(s.id+h)-.5);
+        const lc=c.map(x=>Math.min(255,x*1.18+22));a.globalAlpha=.55;a.strokeStyle=`rgb(${lc[0]|0},${lc[1]|0},${lc[2]|0})`;a.lineWidth=.32;
+        a.beginPath();a.moveTo(sx,sy);a.quadraticCurveTo(bx,by,hx,hy);a.stroke();a.globalAlpha=1;
+        const HR=Math.round(127.5+127*Math.cos(2*ha)),HG=Math.round(127.5+127*Math.sin(2*ha));gG.strokeStyle=`rgb(${HR},${HG},120)`;gG.lineWidth=.32;
+        gG.beginPath();gG.moveTo(sx,sy);gG.quadraticCurveTo(bx,by,hx,hy);gG.stroke()}}};
   E.sew=(t,o={})=>{const k=o.k??1,n=canvas.width,q=n/U,Q=E.queue,N=Q.length;
     let cnt=o.count??(o.progress??1)*N;cnt=Math.max(0,Math.min(N,cnt));const full=Math.floor(cnt),part=cnt-full;
     for(const g of[a,gG,gR,gP])g.setTransform(q,0,0,q,0,0);gP.fillStyle='#808080';gP.fillRect(0,0,U,U);gP.lineCap='round';
-    a.fillStyle='#fff';a.fillRect(0,0,U,U);for(const op of E.flatOps)op(a);
+    a.fillStyle=cfg.ground;a.fillRect(0,0,U,U);for(const op of E.flatOps)op(a);
     gG.fillStyle='rgb(128,128,0)';gG.fillRect(0,0,U,U);
     a.lineCap=gG.lineCap='round';
     // needle holes left by stitches not (or no longer) sewn
@@ -214,11 +285,11 @@ window.Embroidery=function(canvas,opts={}){
         gG.strokeStyle=`rgb(${R},${G},${b})`;gG.lineWidth=w;gG.beginPath();gG.moveTo(tx,ty-lift*.3);gG.lineTo(hx,hy);gG.stroke()}}
     // relief: thread height + padding, then two blurs (stitch dome + cloth pull)
     gR.setTransform(1,0,0,1,0,0);gR.globalCompositeOperation='source-over';gR.drawImage(MG,0,0);gR.setTransform(q,0,0,q,0,0);
-    gR.globalCompositeOperation='lighter';for(const p of pads){const v=Math.round(p.amt*70);gR.fillStyle=`rgb(0,0,${v})`;gR.fill(p.pad)}gR.globalCompositeOperation='source-over';
+    gR.globalCompositeOperation='lighter';for(const p of pads){const v=Math.round(p.amt*70);gR.fillStyle=`rgb(0,0,${v})`;gR.fill(p.pad,'evenodd')}gR.globalCompositeOperation='source-over';
         for(const[g,r]of[[gS,1.3],[gL,13]]){g.setTransform(1,0,0,1,0,0);g.filter='none';g.fillStyle='#000';g.fillRect(0,0,n,n);g.filter=`blur(${r*q}px)`;g.drawImage(MR,0,0);g.filter='none'}
     gl.viewport(0,0,n,n);[MA,MG,MS,ML,MP].forEach((c,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,c)});
     gl.uniform1f(un('k'),k);gl.uniform1f(un('tws'),cfg.thread/1.5);gl.uniform1f(un('px'),1/n);gl.uniform1f(un('sheen'),cfg.sheen);gl.uniform1f(un('weave'),cfg.weave);gl.uniform1f(un('pucker'),cfg.pucker);gl.uniform1f(un('fuzz'),cfg.fuzz);
-    gl.uniform3fv(un('Fab'),hex(cfg.fabric));gl.uniform3fv(un('Met'),hex(col(cfg.metal)));gl.uniform3fv(un('Lt'),cfg.light);
+    gl.uniform3fv(un('Fab'),hex(cfg.fabric));gl.uniform3fv(un('Gr'),hex(cfg.ground));gl.uniform3fv(un('Met'),hex(col(cfg.metal)));gl.uniform3fv(un('Lt'),cfg.light);
     gl.drawArrays(gl.TRIANGLES,0,3)};
   E.count=()=>E.queue.length;
   return E};

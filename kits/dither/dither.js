@@ -37,7 +37,7 @@ const PAT={gray:[0xAA,0x55,0xAA,0x55,0xAA,0x55,0xAA,0x55],light:[0x88,0x00,0x22,
 
 const VS='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0,1);}';
 const FS=`precision highp float;varying vec2 u;
-uniform sampler2D S,M;uniform float res,k,fr,med,curv,mask,wipe,flash,bloomAmt,glow;uniform vec3 BG,FG,OUT;uniform vec2 px;uniform float ppd;
+uniform sampler2D S,M;uniform float res,k,fr,med,curv,mask,wipe,flash,bloomAmt,glow,scan;uniform vec3 BG,FG,OUT;uniform vec2 px;uniform float ppd;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return v(p)*.5+v(p*2.03+7.)*.3+v(p*4.1+3.)*.2;}
@@ -46,10 +46,14 @@ float cl01(float x){return clamp(x,0.,1.);}
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
 // CRT: each device pixel is a gaussian beam spot; spots merge along the scanline, gaps between lines;
 // bright lines widen (beam blooming); light bleeds into dark pixels so black pixels round off.
-vec3 crt(vec2 q){vec2 p=q*res-.5,c=floor(p),f=p-c;vec3 acc=vec3(0);
+vec3 crt(vec2 q){vec2 p=q*res-.5,c=floor(p),f=p-c;vec3 acc=vec3(0),flt=vec3(0);
   for(int j=-1;j<=2;j++){vec3 row=vec3(0);float ws=0.;
     for(int i=-1;i<=2;i++){float dx=f.x-float(i);float w=exp(-dx*dx/(2.*.42*.42));row+=cell(c+vec2(i,j))*w;ws+=w;}
-    row/=ws;float L=lum(row),lo=mix(.22,.55,cl01((4.5-ppd)/3.)),sy=mix(lo,max(lo,.33),sqrt(L))*mix(1.,1.5,1.-k);float dy=f.y-float(j);acc+=row*exp(-dy*dy/(2.*sy*sy))*1.12;}
+    row/=ws;float L=lum(row),lo=mix(.30,.55,cl01((4.5-ppd)/3.)),sy=mix(lo,max(lo,.36),sqrt(L))*mix(1.,1.5,1.-k);float dy=f.y-float(j);acc+=row*exp(-dy*dy/(2.*sy*sy))*(.93/(sy*2.5066));
+    flt+=row*max(0.,1.-abs(dy));}
+  // scanline depth: gaps between beam lines are kept shallow (scan<1) and fade out at low output density, so the
+  // picture does not moire when the output is shown scaled down (a 4 px line pitch viewed at 1/2 or 1/3 size)
+  acc=mix(flt*.93,acc,scan*cl01((ppd-1.6)/1.6));
   // halation / bloom: light scattered in the glass
   vec3 bl=vec3(0);for(int i=0;i<12;i++){float a=float(i)*2.39996,r=1.6+mod(float(i),3.)*1.4;bl+=cell(floor(q*res+vec2(cos(a),sin(a))*r));}
   acc+=bl/12.*bloomAmt;
@@ -79,7 +83,7 @@ void main(){vec2 q=u;
   vec2 cc=q-.5;float bend=curv*k*step(med,.5);q=.5+cc*(1.+bend*dot(cc,cc)*1.6)/(1.+bend*.4);
   vec3 clean=texture2D(M,u).rgb;
   vec3 c=med<.5?crt(q):med<1.5?lcd(q):reflective(q,med>2.5?1.:0.);
-  if(med<.5){float vg=smoothstep(.75,.38,length((q-.5)*vec2(1.,1.06)))*mix(1.,.9,curv);c*=mix(1.,vg,k*.55);
+  if(med<.5){float vg=smoothstep(.75,.38,length((q-.5)*vec2(1.,1.06)))*mix(1.,.9,curv);c*=mix(1.,vg,k*.38);
     vec2 e=step(vec2(0),q)*step(q,vec2(1));c=mix(OUT,c,e.x*e.y);
     // glass: faint diagonal reflection
     c+=k*.025*smoothstep(.2,0.,abs(u.x+u.y-.55))*vec3(1);}
@@ -90,7 +94,7 @@ void main(){vec2 q=u;
 
 window.Dither=function(canvas,opts={}){
   const U=500;
-  const cfg=Object.assign({res:270,medium:'crt',curvature:0,mask:0,bloom:.12,glow:.0,fps:12,font:'"DejaVu Sans Mono","Geist Mono",ui-monospace,monospace',outside:'#0b0b0c'},opts);
+  const cfg=Object.assign({res:270,medium:'crt',curvature:0,mask:0,bloom:.12,glow:.0,scan:.45,fps:12,font:'"DejaVu Sans Mono","Geist Mono",ui-monospace,monospace',outside:'#0b0b0c'},opts);
   cfg.palette=Object.assign({bg:'#f2f1ea',fg:'#0b0b0c',a:'#e2572b',b:'#3c7bd6'},opts.palette||{});
   const NAMES=['bg','fg','a','b'];
   let PAL=NAMES.map(n=>hex(cfg.palette[n]));
@@ -206,6 +210,56 @@ window.Dither=function(canvas,opts={}){
     snowflake:['....#....','..#.#.#..','...###...','#.#.#.#.#','.#######.','#.#.#.#.#','...###...','..#.#.#..','....#....']};
   D.icon=(name,x,y,scale=1,map)=>{const R=D.SPRITES[name];if(!R)return;const q=res/U,x0=Math.round(x*q-R[0].length*scale/2),y0=Math.round(y*q-R.length*scale/2);
     const m=map||{'#':1,'+':2,'*':3};R.forEach((row,ry)=>{for(let rx=0;rx<row.length;rx++){const v=m[row[rx]];if(v===undefined)continue;for(let a=0;a<scale;a++)for(let b=0;b<scale;b++)D.set(x0+rx*scale+b,y0+ry*scale+a,v)}})};
+  // ANY LOGO. D.useLogo(L) takes a Logo object (../logo/logo.js) and rasterises it on the device grid. With res:'auto'
+  // it picks the smallest grid (of `candidates`, default 270/360/540 = 4/3/2 output px per device px at 1080) at which
+  // the device-pixel mark has exactly the logo's topology (same number of parts, every hole still open) and strokes
+  // are >= 3 device px, so thin-stroke logos stay crisp and complete. Returns {res, thin, mask, edge, solid, moat}.
+  //   thin = strokes under ~9 device px: the mark is drawn solid (no room for texture inside); the dither lives on the
+  //          ground (shadow/glow, ASCII aura) and never inside holes.
+  // D.logoFill(ink) / D.logoShade(angle, lo, hi) / D.logoShadow(angle, amt, dist, blur) / D.logoAura(amt, blur): source drawing.
+  // D.logoClip({moat, keyline}) after D.dither: the silhouette is re-imposed exactly: mask pixels on the edge become a
+  //   1-px keyline, thin marks are solid, holes and a `moat` (px) around the mark are cleared to the ground.
+  // D.logoAscii(asciiOpts): ASCII text mode for a logo — glyphs on the ground (follow the aura's contours), cells fully
+  //   inside a thick mark get knocked-out glyphs by tone, the mark itself stays exact device pixels.
+  let LG=null;
+  const ringPath=pts=>{const p=new Path2D();pts.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();return p};
+  const rast=(n,path,rule)=>{const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});
+    x.setTransform(n/U,0,0,n/U,0,0);x.fillStyle='#fff';x.fill(path,rule);const d=x.getImageData(0,0,n,n).data,m=new Uint8Array(n*n);for(let i=0;i<n*n;i++)m[i]=d[i*4+3]>=128?1:0;return m};
+  const comps=(m,n,val,eight)=>{const seen=new Uint8Array(n*n),st=new Int32Array(n*n);let count=0;
+    const nb=eight?[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]];
+    for(let s0=0;s0<n*n;s0++){if(seen[s0]||m[s0]!==val)continue;count++;let sp=0;st[sp++]=s0;seen[s0]=1;
+      while(sp){const i=st[--sp],x=i%n,y=(i/n)|0;for(const[dx,dy]of nb){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=n||yy>=n)continue;const j=yy*n+xx;if(!seen[j]&&m[j]===val){seen[j]=1;st[sp++]=j}}}}return count};
+  const dilate=(m,n,r)=>{let a=m;for(let k=0;k<r;k++){const b=new Uint8Array(a),eight=k%2===1;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;if(a[i])continue;
+    if((x>0&&a[i-1])||(x<n-1&&a[i+1])||(y>0&&a[i-n])||(y<n-1&&a[i+n])||(eight&&((x>0&&y>0&&a[i-n-1])||(x<n-1&&y>0&&a[i-n+1])||(x>0&&y<n-1&&a[i+n-1])||(x<n-1&&y<n-1&&a[i+n+1]))))b[i]=1}a=b}return a};
+  D.useLogo=(L,o={})=>{const want=o.res??'auto',cands=want==='auto'?(o.candidates||[270,360,540]):[want];
+    const parts=L.parts.length,holes=L.parts.reduce((a,p)=>a+p.holes.length,0);let n=cands[cands.length-1],m=null,ok=false;
+    for(const c of cands){if(L.strokeWidth*c/U<(o.minStroke??3)&&c!==cands[cands.length-1])continue;const mm=rast(c,L.path,'evenodd');
+      if(comps(mm,c,1,false)===parts&&comps(mm,c,0,true)===holes+1){n=c;m=mm;ok=true;break}m=mm;n=c}
+    setRes(n);const solidP=new Path2D();L.parts.forEach(p=>solidP.addPath(ringPath(p.outer)));const solid=rast(n,solidP,'nonzero');
+    const edge=new Uint8Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;if(!m[i])continue;if(x===0||y===0||x===n-1||y===n-1||!m[i-1]||!m[i+1]||!m[i-n]||!m[i+n])edge[i]=1}
+    const sw=L.strokeWidth*n/U,thin=o.thin??(sw<(o.thinBelow??9));
+    LG={L,res:n,mask:m,edge,solid,solidPath:solidP,thin,strokePx:sw,topologyOk:ok,moats:{}};return LG};
+  D.logoInfo=()=>LG;
+  const moat=r=>LG.moats[r]||(LG.moats[r]=dilate(LG.solid,LG.res,r));
+  D.logoFill=(ink='fg')=>{g.fillStyle=inkCss(ink);g.fill(LG.L.path,'evenodd');src=null};
+  // light from `angle` (radians, screen space): the lit side is at tone hi, the far side lo (1 = full mark colour)
+  D.logoShade=(angle,lo,hi=1)=>{const b=LG.L.box,cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,r=Math.hypot(b[2]-b[0],b[3]-b[1])/2,dx=Math.cos(angle)*r,dy=Math.sin(angle)*r;
+    const gr=g.createLinearGradient(cx+dx,cy+dy,cx-dx,cy-dy);gr.addColorStop(0,toneCss(hi));gr.addColorStop(1,toneCss(lo));g.fillStyle=gr;g.fill(LG.L.path,'evenodd');src=null};
+  const blurred=(amt,blur,dx,dy)=>{g.save();g.filter=`blur(${Math.max(.1,blur*M.width/U).toFixed(2)}px)`;g.globalAlpha=cl(amt);g.translate(dx,dy);g.fillStyle=inkCss('fg');g.fill(LG.solidPath);g.restore();src=null};
+  D.logoShadow=(angle,amt=.5,dist=12,blur=6)=>blurred(amt,blur,-Math.cos(angle)*dist,-Math.sin(angle)*dist);
+  D.logoAura=(amt=.6,blur=22)=>blurred(amt,blur,0,0);
+  D.logoClip=(o={})=>{const n=res,m=LG.mask,e=LG.edge,R=moat(o.moat??2),F=idx(o.ink||'fg'),Bg=idx(o.bg||'bg'),kl=o.keyline!==false,solidIn=o.solid??LG.thin;
+    for(let i=0;i<n*n;i++){if(m[i]){if(solidIn||(kl&&e[i]))S[i]=F}else if(R[i])S[i]=Bg}};
+  D.logoAscii=(o={})=>{D.ascii(Object.assign({edges:true},o));const n=res,m=LG.mask,R=moat(o.moat??2),F=idx(o.ink||'fg'),Bg=idx(o.bg||'bg');
+    for(let i=0;i<n*n;i++)if(R[i])S[i]=m[i]?F:Bg;
+    if(!LG.thin){const[cw,ch]=o.cell||[5,9],A=atlas(cw,ch),f=read(),cols=Math.floor(n/cw),rows=Math.floor(n/ch),ox=(n-cols*cw)>>1,oy=(n-rows*ch)>>1,kr=o.knock||' .:-=+*#',fc=PAL[F],bc=PAL[Bg];
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const px=ox+c*cw,py=oy+r*ch;let all=true,tone=0;
+        // a cell is knocked out only if it and a 1-px ring around it are mark (glyphs never touch the silhouette)
+        for(let y=-1;y<=ch&&all;y++)for(let x=-1;x<=cw;x++){const xx=px+x,yy=py+y;if(xx<0||yy<0||xx>=n||yy>=n||!m[yy*n+xx]||(x>=0&&y>=0&&x<cw&&y<ch&&LG.edge[yy*n+xx])){all=false;break}}
+        if(!all)continue;for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=((py+y)*n+px+x)*3,l=f[i]*.3+f[i+1]*.59+f[i+2]*.11,lb=bc[0]*.3+bc[1]*.59+bc[2]*.11,lf=fc[0]*.3+fc[1]*.59+fc[2]*.11;tone+=cl((l-lb)/((lf-lb)||1e-3))}
+        tone/=cw*ch;let chr=kr[Math.min(kr.length-1,Math.floor(Math.pow(1-tone,.8)*kr.length*1.6))];
+        if(o.scramble){const s2=o.scramble(c,r);if(s2>0&&hash(c*13.1+r*71.7+(o.frame||0)*3.3)<s2*.6)chr='!#$%&*+/<=>?@'[Math.floor(hash(c*5.3+r*17.9+(o.frame||0)*9.1)*13)]}
+        if(chr!==' ')blit(A.glyph(chr),cw,ch,px,py,Bg)}}};
   D.screen=()=>S;
   const MED={crt:0,lcd:1,eink:2,thermal:3};
   D.display=(t,o={})=>{const k=o.k??1;const rgb=new Uint8Array(res*res*3);const P8=PAL.map(p=>p.map(x=>Math.round(x*255)));
@@ -216,8 +270,10 @@ window.Dither=function(canvas,opts={}){
     const med=MED[o.medium||cfg.medium]??0;
     gl.uniform1f(un('res'),res);gl.uniform1f(un('ppd'),canvas.width/res);gl.uniform1f(un('k'),k);gl.uniform1f(un('fr'),Math.floor(t*(o.fps??cfg.fps)));gl.uniform1f(un('med'),med);
     gl.uniform1f(un('curv'),o.curvature??cfg.curvature);gl.uniform1f(un('mask'),(o.mask??cfg.mask)*k);gl.uniform1f(un('wipe'),o.wipe??-1);gl.uniform1f(un('flash'),o.flash||0);
-    gl.uniform1f(un('bloomAmt'),(o.bloom??cfg.bloom)*k);gl.uniform1f(un('glow'),(o.glow??cfg.glow)*k);
+    gl.uniform1f(un('scan'),o.scan??cfg.scan);gl.uniform1f(un('bloomAmt'),(o.bloom??cfg.bloom)*k);gl.uniform1f(un('glow'),(o.glow??cfg.glow)*k);
     gl.uniform3fv(un('BG'),PAL[0]);gl.uniform3fv(un('FG'),PAL[1]);gl.uniform3fv(un('OUT'),hex(cfg.outside));
     gl.drawArrays(gl.TRIANGLES,0,3)};
   return D};
+// brand palette from a logo: mark colour as ink, its ground (or a sensible one) as paper/phosphor floor
+Dither.logoPalette=(L,ground)=>{const c=hex(L.color||'#000'),l=c[0]*.3+c[1]*.59+c[2]*.11;return{bg:ground||L.background||(l<.55?'#f3f3ef':'#121212'),fg:L.color||'#000'}};
 })();

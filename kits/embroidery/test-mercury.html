@@ -1,0 +1,38 @@
+<!doctype html><html><meta charset="utf-8"><title>Embroidery kit · any logo</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
+<script>
+// demo-logo.html?logo=mercury|exa|whop (also #mercury etc.). Any logo prepared by ../logo/logo_prep.py works.
+var NAME=(new URLSearchParams(location.search).get('logo')||location.hash.slice(1)||'mercury').replace(/[^a-z0-9_-]/gi,'');
+document.write('<script src="../logos/'+NAME+'/logo.js"><\/script>');
+</script>
+<script src="../logo/logo.js"></script>
+<canvas id="c"></canvas><script src="embroidery.js"></script><script>
+// The plain logo (flat, k=0) on its brand ground; the ground turns to cloth and the logo to a transfer line;
+// the machine sews it (thin marks: underlay then satin along the strokes; bold marks: fill then satin border);
+// hold; the stitches are unpicked in reverse, needle holes linger, the flat logo returns. 6 s, no occasion.
+const L=Logo(window.LOGO);
+// brand grounds (the loader gives L.background when the mark sits on a colour; otherwise pick the brand's ground)
+const GROUNDS={mercury:'#f4f5f9',whop:'#141212'};
+const ground=L.background||GROUNDS[NAME]||'#ffffff';
+const lum=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+const mixHex=(a,b,k)=>{const p=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+  const A=p(a),B=p(b);return'#'+A.map((x,i)=>Math.round(x+(B[i]-x)*k).toString(16).padStart(2,'0')).join('')};
+// light grounds become natural linen leaning to the brand ground; dark or coloured grounds are dyed cloth in that colour
+const fabric=lum(ground)>.75?mixHex(ground,'#e4ddcd',.6):ground;
+const thread=L.color==='#fff'||L.color==='#ffffff'?'#f6f5f1':L.color;   // pure white thread is never pure white
+const chalk=lum(ground)>.5?'#5d7fc4':'#f2f2ee';                         // blue transfer pen on light cloth, chalk on dark
+var T=6,C=document.getElementById("c");document.body.style.background=ground;
+window.E=Embroidery(C,{fabric,ground,threads:{key:thread},thread:L.strokeWidth<20?1.9:2.3});
+const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b,c,d)=>ss((t-a)/(b-a))*(1-ss((t-c)/(d-c)));
+E.begin();const MODE=E.logo(L,{c:'key'});const N=E.count();
+const rings=L.polys().map(r=>[...r,r[0]]);
+function draw(t){t=((t%T)+T)%T;const k=win(t,.55,1.1,5.25,5.8);
+  const sew=ss((t-0.9)/2.4),unp=ss((t-4.45)/0.8),prog=sew*(1-unp);
+  E.flatOps=[];E.flat(L.path,L.color,1-ss((t-.75)/.6)*(1-ss((t-5.2)/.55)));
+  const tl=win(t,.9,1.4,4.6,5.4);if(tl>0)for(const r of rings)E.ink(r,chalk,.7,.55*tl,[3,2.2]);
+  E.sew(t,{k,progress:prog,needle:prog>0&&prog<1&&t<4.4,holes:win(t,4.4,4.8,5.2,5.6)});}
+let now=0;window.__setT=t=>{now=t;draw(t)};
+function size(){E.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(Math.floor((n-t0)/1000*24)/24);requestAnimationFrame(f)})}
+</script></html>

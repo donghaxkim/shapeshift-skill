@@ -77,3 +77,39 @@ plate. At `k = 0` you get the clean drawing: pure ink on white with no paper eff
 
 Open-source: none used. Everything is written from scratch. The references are in `refs/` (public domain, Met Open
 Access).
+
+## Any logo
+`demo-logo.html?logo=mercury|exa|whop` (or `#exa`; default mercury) engraves a plain mark with no occasion. The
+`test-*.html` pages are the same page with the logo fixed (for `shoot.mjs`). `demo-vercel.html` is unchanged.
+
+**Passing a logo.** Load `../logo/logo.js` and a `logo.js` from `logo_prep.py`, then build the form once:
+```js
+const L = Logo(window.LOGO), F = Engraving.form(L);             // distance field of the mark, ~0.25 s at load
+const FO = Engraving.form(L, {outer:true, res:1});              // silhouette only (holes filled), for grounds
+E.contours(F, {from:-90, to:0, spacing:2.3, tone:(x,y,d,nx,ny)=>.55-.34*(nx*-.62+ny*-.78)});  // inside, parallel to the edges
+E.contours(F, {levels:[2,4.3,6.6], tone:...});                  // outside: echo lines round the mark and into every hole
+E.keyline(F, .55);                                               // burin line round every ring (outers and holes)
+```
+`F.d(x,y)` is the signed distance (<0 inside), `F.normal(x,y)` the outward normal (for light), and `F.iso(d)` the
+contour at distance `d` as closed polylines (cached). `E.lines(polys, o)` engraves any polylines with tone-by-width, so
+`courses`/`fan` (two rails, a triangle's faces) are only needed for hand-built forms. Contour hatching is lit like a
+raised relief: the face of each stroke that turns toward the light gets thin lines, the face that turns away gets
+heavy ones. The vignette ground is a ruled tint whose tone is knocked out by `FO.d`, so the lines break and taper an
+even distance from the silhouette.
+
+**Thin strokes** (`L.strokeWidth < 16`, e.g. Mercury): there's no room for hatching inside, so the strokes stay solid
+ink and the engraving goes round them. Echo contours fill the counters and holes, heavier on the side away from the
+light, so an interlace reads as a relief. Strokes from ~16 to 30 units (Exa) get 5–7 lines across.
+
+**Colour.** `Engraving(canvas, {paper, inks:{key, a}, flat:{paper, key}})`: `flat` is what k=0 shows (the brand
+ground and the mark colour), `paper`/`key` are the print. An ink lighter than the paper (white on Exa blue) is printed
+opaque instead of multiplied, and the demo swaps the light: for a light ink, ink marks light, so lit faces and
+the glow side carry the heavy lines. The demo uses the brand colours: Mercury navy on #f4f5f9, Exa white on #1018EB,
+Whop orange as the key with Whop's #141212 as the second ink for the ground and border.
+
+**What still struggles.** Sharp inner corners and T-junctions (the top of Exa's pyramid) make tight, wiggly little
+contours where the distance field has a ridge. The lit/shaded split along a thick bar's centre line is a hard step
+(faceted, like the pyramid's ridge), not a smooth roll. Light ink on a dark ground looks more like a reversed
+banknote than a classic engraving, and the lit-side lines make Exa's strokes read a little thinner than the flat mark.
+The distance field is a 1000² raster, so features under ~1 unit are softened. Under ~400 px the fine ground aliases
+into dashes.

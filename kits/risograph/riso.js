@@ -29,7 +29,7 @@ const SCREEN={dot:0,line:128,grain:255};
 
 const VS='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0,1);}';
 const FS=`precision highp float;varying vec2 u;
-uniform sampler2D t0,t1,t2,t3;uniform float k,s,px,grainAmt,cell;uniform vec4 W,ROT,ANG,ON;uniform vec2 O0,O1,O2,O3;
+uniform sampler2D t0,t1,t2,t3;uniform float k,s,px,grainAmt,cell,ghost,blotch;uniform vec4 W,ROT,ANG,ON;uniform vec2 O0,O1,O2,O3;
 uniform vec3 P,C0,C1,C2,C3,F0,F1,F2,F3;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -50,7 +50,11 @@ float plate(sampler2D tx,vec2 q,vec2 off,float rot,float ang,float wipe,float sd
   S+=((v(qp*.75+sd*3.)-.5)*.14+(v(qp*2.6+sd*9.)-.5)*.12)*k*step(scr,.75); // mushy, rough dots
   float gain=.07+.05*(fb(qp*.05+sd*3.)-.5);                         // dot gain, a bit uneven over the sheet
   float aa=px/cell*1.6+.02;
+  // pale tone: the stencil barely opens small dots, so they come out ragged, shrunken or missing altogether
+  float pale=(1.-smoothstep(.15,.6,d))*step(scr,.75)*k;
+  S+=(v(qp*4.3+sd*11.)-.5)*.32*pale;
   float ink=smoothstep(-aa,aa,d+gain*k*smoothstep(.0,.2,d)-(1.-S)*.98-.01);
+  ink*=1.-pale*step(h(floor(r)+sd*.71),.42*(1.-smoothstep(.1,.5,d)));
   ink*=step(.004,d);
   // starved / patchy coverage: low-freq patches, drum streaks along the feed (y), speckle where ink did not take
   float patch=fb(qp*vec2(.011,.008)+sd*5.)-.5;
@@ -58,13 +62,21 @@ float plate(sampler2D tx,vec2 q,vec2 off,float rot,float ang,float wipe,float sd
   float mott=fb(qp*.35+sd*21.)-.5;
   float speck=smoothstep(.83,.93,v(qp*.55+sd*31.))*smoothstep(.35,.7,fb(qp*.03+sd*2.));
   float cov=.92+patch*.42+streak*.3+mott*.18;
+  // blotchy starvation: ink-hungry islands where the drum ran dry, with soft ragged rims
+  float bl=fb(qp*.021+sd*8.3)+(v(qp*.19+sd*2.)-.5)*.22;
+  cov-=smoothstep(.58,.8,bl)*.24*blotch;
+  // ghosting: the drum still remembers the image one turn up the sheet, so solids below an inked shape print a
+  // little lighter in that shape (and the shape itself leaves a faint grey trace where the plate is empty)
+  float gd=texture2D(tx,(qp-vec2(3.,118.))/500.).r;
+  cov-=gd*.13*ghost*step(.5,d)*smoothstep(150.,280.,qp.y);
   float pin=step(.965,h(floor(qp/(px*1.4))+sd*3.))*smoothstep(.3,.6,v(qp*.08+sd*4.)); // pinholes where the stencil skipped
   cov*=(1.-speck*.8*grainAmt)*(1.-pin*.7*grainAmt);
   // the plate coming through the drum: leading edge feeds top->bottom with a ragged front, ink thin near it
   float y=q.y/500.,front=wipe*1.25-.1+(fb(vec2(q.x*.02+sd,sd))-.5)*.06;
   float wv2=smoothstep(front,front-.035,y);float starve=smoothstep(front-.25,front,y)*(1.-step(1.,wipe));
   cov*=1.-starve*.45;
-  return clamp(ink*mix(1.,cov,k)*wv2,0.,1.);
+  float gh=gd*(1.-step(.004,d))*.018*ghost*k*(.6+.8*v(qp*.05+sd));
+  return clamp(max(ink*mix(1.,cov,k),gh)*wv2,0.,1.);
 }
 void main(){vec2 q=u*500.;
   float a0=ON.x*plate(t0,q,O0,ROT.x,ANG.x,W.x,1.+s),a1=ON.y*plate(t1,q,O1,ROT.y,ANG.y,W.y,2.+s),
@@ -86,7 +98,9 @@ void main(){vec2 q=u*500.;
 
 window.Riso=function(canvas,opts={}){
   const U=500;
-  const cfg=Object.assign({paper:'#f3eee2',registration:1,grain:1,jitterFps:10,cell:5},opts);
+  const cfg=Object.assign({paper:'#f3eee2',registration:1,grain:1,jitterFps:10,cell:5,ghost:1,blotch:1},opts);
+  // per-plate registration scale (e.g. {key:.3} keeps a thin-stroke key plate nearly in register)
+  cfg.reg=Object.assign({},opts.reg||{});
   cfg.inks=Object.assign({},opts.inks||{key:'#1d1d22',pink:'#ff48b0',blue:'#0078bf',yellow:'#ffe800'});
   const names=Object.keys(cfg.inks).slice(0,4);
   // flat (digital) colours each plate shows at k=0; defaults to the ink itself
@@ -115,10 +129,11 @@ window.Riso=function(canvas,opts={}){
   K.resize=n=>{canvas.width=canvas.height=n;for(const p of P)p.c.width=p.c.height=n;};
   K.begin=()=>{for(const p of P){const q=p.c.width/U;p.g.setTransform(q,0,0,q,0,0);p.g.globalCompositeOperation='source-over';p.g.fillStyle='#000';p.g.fillRect(0,0,U,U)}};
   K.ctx=n=>pl(n).g;  // raw 2D context of a plate (draw in rgb(density,screen,0))
-  K.fill=(s,n,d=1,scr)=>{const g=pl(n).g;g.fillStyle=col(d,scr);g.fill(toPath(s))};
-  K.knock=(s,n)=>{const g=pl(n).g;g.fillStyle='#000';g.fill(toPath(s))};
-  K.ramp=(s,n,a,b,scr)=>{const g=pl(n).g,gr=g.createLinearGradient(a[0],a[1],b[0],b[1]);gr.addColorStop(0,col(a[2],scr));gr.addColorStop(1,col(b[2],scr));g.fillStyle=gr;g.fill(toPath(s))};
-  K.pool=(s,n,a,b,scr)=>{const g=pl(n).g,gr=g.createRadialGradient(a[0],a[1],a[2],a[0],a[1],b[0]);gr.addColorStop(0,col(a[3],scr));gr.addColorStop(1,col(b[1],scr));g.fillStyle=gr;g.fill(toPath(s))};
+  K.fill=(s,n,d=1,scr)=>{const g=pl(n).g;g.fillStyle=col(d,scr);g.fill(toPath(s),'evenodd')};
+  K.knock=(s,n,choke=0)=>{const g=pl(n).g,P=toPath(s);g.fillStyle='#000';g.fill(P,'evenodd');
+    if(choke>0){g.strokeStyle='#000';g.lineWidth=choke*2;g.lineJoin='round';g.stroke(P)}};  // choke: knock out a little wider (trap)
+  K.ramp=(s,n,a,b,scr)=>{const g=pl(n).g,gr=g.createLinearGradient(a[0],a[1],b[0],b[1]);gr.addColorStop(0,col(a[2],scr));gr.addColorStop(1,col(b[2],scr));g.fillStyle=gr;g.fill(toPath(s),'evenodd')};
+  K.pool=(s,n,a,b,scr)=>{const g=pl(n).g,gr=g.createRadialGradient(a[0],a[1],a[2],a[0],a[1],b[0]);gr.addColorStop(0,col(a[3],scr));gr.addColorStop(1,col(b[1],scr));g.fillStyle=gr;g.fill(toPath(s),'evenodd')};
   K.stroke=(pts,w,n,d=1)=>{const g=pl(n).g;g.strokeStyle=col(d);g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.stroke()};
   K.marks=n=>{for(const[x,y]of[[22,22],[478,22],[22,478],[478,478]]){K.stroke([[x-9,y],[x+9,y]],.9,n);K.stroke([[x,y-9],[x,y+9]],.9,n);
     const g=pl(n).g;g.strokeStyle=col(1);g.lineWidth=.9;g.beginPath();g.arc(x,y,5,0,7);g.stroke()}};
@@ -130,13 +145,14 @@ window.Riso=function(canvas,opts={}){
       gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,p.c);
       Wv[i]=cl(wipe[p.n]??1);ANG[i]=p.ang;
       // per-sheet jitter: the drum never lands twice in the same place (1 unit ≈ 2 px at 1080)
-      const jx=(hash(fr*13+i*5+1)-.5)*1.1,jy=(hash(fr*17+i*3+2)-.5)*1.1,sl=slide[p.n]||[0,0];
-      gl.uniform2f(un('O'+i),(p.off[0]*reg+jx+sl[0]),(p.off[1]*reg+jy+sl[1]));
-      ROT[i]=p.rot*reg+(hash(fr*7+i)-.5)*.0015;
+      const rg=reg*((o.reg||{})[p.n]??cfg.reg[p.n]??1);
+      const jx=(hash(fr*13+i*5+1)-.5)*1.1*Math.min(1,rg),jy=(hash(fr*17+i*3+2)-.5)*1.1*Math.min(1,rg),sl=slide[p.n]||[0,0];
+      gl.uniform2f(un('O'+i),(p.off[0]*rg+jx+sl[0]),(p.off[1]*rg+jy+sl[1]));
+      ROT[i]=p.rot*rg+(hash(fr*7+i)-.5)*.0015*Math.min(1,rg);
       const c=hex(cfg.inks[p.n]),f=hex(cfg.flat[p.n]||cfg.inks[p.n]);gl.uniform3fv(un('C'+i),c);gl.uniform3fv(un('F'+i),f)}
     for(let i=P.length;i<4;i++){gl.uniform2f(un('O'+i),0,0);gl.uniform3fv(un('C'+i),[1,1,1]);gl.uniform3fv(un('F'+i),[1,1,1])}
     gl.uniform4fv(un('W'),Wv);gl.uniform4fv(un('ROT'),ROT);gl.uniform4fv(un('ANG'),ANG);gl.uniform4fv(un('ON'),ON);
-    gl.uniform1f(un('k'),k);gl.uniform1f(un('s'),fr%3*0.37);gl.uniform1f(un('px'),U/canvas.width);gl.uniform1f(un('grainAmt'),cfg.grain);gl.uniform1f(un('cell'),o.cell??cfg.cell);
+    gl.uniform1f(un('k'),k);gl.uniform1f(un('s'),fr%3*0.37);gl.uniform1f(un('px'),U/canvas.width);gl.uniform1f(un('grainAmt'),cfg.grain);gl.uniform1f(un('ghost'),o.ghost??cfg.ghost);gl.uniform1f(un('blotch'),o.blotch??cfg.blotch);gl.uniform1f(un('cell'),o.cell??cfg.cell);
     gl.uniform3fv(un('P'),hex(cfg.paper).map(x=>mix(1,x,k)));
     gl.drawArrays(gl.TRIANGLES,0,3)};
   return K};

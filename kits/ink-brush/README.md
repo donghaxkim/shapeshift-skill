@@ -8,10 +8,11 @@ Black sumi ink on cream xuan (rice) paper, with an optional red carved seal. Thi
 ```js
 const IB = InkBrush(canvas, {paper:'#efe7d4', ink:'#1b1917', seal:'#c3361e', fibre:1});
 IB.resize(1080); IB.begin();
-IB.clip(IB.rough(logoPts,.7));                       // keep the logo silhouette, with a hand-cut edge
-IB.stroke(pts,{w:46, p:IB.brushT(t,1.2,1.7), start:'blunt', end:'taper', dry:.6, water:.5, seed:11});
-IB.unclip();
-IB.seal(x,y,46,{text:'福', p:stampT});                // or carve:(g,s)=>{…} to carve your own mark
+IB.trim(logoPath, 1.5, ()=>{                         // paint freely; only overshoot >1.5 units outside the logo is shaved
+  IB.stroke(edgePts,{w:66, side:-1, p:IB.brushT(t,1.2,1.6), start:'sharp', end:'blunt', dry:.58, seed:11}); // belly on the edge
+  IB.stroke(pts,{w:78, tone:.45, water:.85, body:1, dry:.15});                                             // mid-grey wet sweep
+});
+IB.seal(x,y,58,{text:'福', p:stampT});                // a carved character (or the brand initial), never a pictogram
 IB.soak(t,{k, soak});                                // k 0 = flat digital logo, 1 = ink on paper
 ```
 The ink map has three channels: R = sumi, G = water (wetness: drives bleed and rims), B = seal paste. Marks add to it.
@@ -26,7 +27,10 @@ The ink map has three channels: R = sumi, G = water (wetness: drives bleed and r
 - **`dot`** is a single pressed dab.
 - **`enso`** is the zen circle in one stroke: it starts blunt, runs dry and releases sharp.
 - **`seal(x,y,s,{text|carve, style:'baiwen'|'zhuwen', p})`** is a carved red stamp with chipped corners. For 2–4 characters it lays out right-to-left columns, using Noto Serif CJK.
-- **`rough(poly)`** turns a polygon into a hand-cut edge. Use it as a clip so the brand silhouette stays exact but organic.
+- **`side:±1`** lays `pts` as the stroke's *edge*: the brush belly presses on that edge (firm, it carries the silhouette) and the far side frays into dry hairs. This is how a logo outline is painted without a clip.
+- **`body`** (default from `water` and `dry`) is the wet film between the hair tracks: wet grey strokes read as tone, dry strokes have none. **`streak`** (0..1) sets how visible each bristle track is. **`pressMin`** keeps the stroke from tapering to nothing (use for logo strokes). `pts` may carry a width per point (`[x,y,w]`).
+- **`trim(shape, d, fn)`** paints `fn()` on its own layer and removes only what lies more than `d` units outside the shape (evenodd). Unlike the old clip, the strokes' own edges stay visible; it just shaves overshoot at corners and holes.
+- **`rough(poly)`** turns a polygon into a hand-cut edge (kept for washes).
 - **`brushT(t,t0,t1)`** gives progress at brush speed: slow entry, fast middle, slow exit.
 
 ## Soak (process pass, one WebGL shader)
@@ -38,16 +42,31 @@ The ink map has three channels: R = sumi, G = water (wetness: drives bleed and r
 - **`k`:** fades all of the above back to a flat black on white.
 
 ## How it moves
-Strokes land one at a time in stroke order (for a triangle: left fall 丿, right fall 乀, broad dry sweeps, then the base last). Each one moves at brush speed, never at linear speed. Ink then soaks outward over about 1–2 s (animate `soak`). The seal presses last: it scales down 6% and the paste comes up. To return, cross-fade the strokes back to the flat fill and take `k` to 0. The demo also goes flat logo → pale wet ghost wash → painted back.
+Strokes land one at a time in stroke order (for the triangle: left fall 丿 and right fall 乀 lay the two sides, the dry base stroke makes the corners, then a grey sweep and a pale wash inside). Each one moves at brush speed, never at linear speed. Ink then soaks outward over about 1–2 s (animate `soak`). The seal presses last: it scales down 6% and the paste comes up. To return, cross-fade the strokes back to the flat fill and take `k` to 0. The demo also goes flat logo → pale wet ghost wash → painted back.
 
 ## What makes it look fake (and what the kit does)
 - **Gaussian-blurred edges and uniform grey halos.** Here the bleed follows paper fibres only, and marks get a sub-unit fibre displacement.
 - **Flying white as random holes or dashes.** Here the gaps are correlated across neighbouring bristles and are long in the stroke direction, with hairlines inside.
 - **Bristles compressing into a dark ball at a rounded head.** The head drops outer hairs instead.
 - **Pure black ink on pure white paper.** Here the ink is a warm near-black, the paper is cream with pulp, and dilute ink is warm-grey.
-- **Perfectly straight clipped edges.** Use `rough()` for the clip.
+- **A black logo-shaped fill with a few streaks on top** (the first version of this kit). Now nothing fills the logo: two or three loaded strokes lay its edges (side mode), a grey wet sweep and a pale wash sit inside, and the paper shows between them. Overlaps are darker, because ink adds.
+- **A pictogram in the seal** reads as a road sign. Seals carry a character (福, 春) or the brand initial.
 - **Even, mechanical stroke spacing** (rows of fill strokes read as a ladder). Vary width, tilt and dryness per stroke. The demo still shows a little of this.
 
+## Any logo
+```js
+const L = Logo(window.LOGO);                       // ../logo/logo.js + ../logos/<name>/logo.js
+const IB = InkBrush(canvas,{paper, ink:L.color, flatPaper:L.background||'#fff', flatInk:L.color});
+const plan = IB.plan(L);                           // once: the strokes a painter would use (cached by you)
+IB.paintPlan(L, plan, t, {t0:1.2, t1:3.45, fade, dry:.55});   // inside: IB.trim(L.path, ~0.12·strokeWidth, …)
+IB.soak(t,{k, soak, reach:Math.min(1,Math.max(.3,L.strokeWidth/28))});
+```
+- **How the plan is made.** The mark is rasterised and its medial axis found: an exact distance transform, Zhang–Suen thinning, then a trace into paths. Junction pixels are clustered, short spurs pruned, and paths joined straight through junctions. Each stroke runs along a centre line whose points carry the local width, so **one stroke paints one strut, ring or band**. Closed rings go round once and overlap their own start. Hole-free parts that are roughly bar-shaped (Whop) become one broad stroke along their thinnest axis that follows the local width. Very wide solid marks (over 110 units) switch to *mass* mode: side strokes along the outline plus grey sweeps inside. That mode is untested on a real logo.
+- **Thin strokes** (strokeWidth under 16, Mercury): fewer bristles, a high pressure floor (strokes stay full width so the knot reads), and the bleed reach shrunk with `reach` so halos don't grey the gaps.
+- **Colour.** `ink`/`paper` are the k=1 medium, `flatInk`/`flatPaper` the k=0 logo. A light ink on a darker paper (Exa: white on blue) is laid as body colour (gofun on dyed paper) instead of multiplying. Whop paints in vermilion on cream with a black seal. The seal takes the brand initial (`style:'baiwen'`, any font).
+- **Still struggles.** Sharp mitred corners get rounded or slightly blobby where strokes overlap (Exa's chamfered bottom corners). The pointed tips of tapering wedges are not fully reached (Whop's left bar). Stroke order is simply top to bottom, not true calligraphic order. The thin-line mode is legible but less painterly than a broad mark: at 9 units there is little room for flying white. Mass mode is a fallback, not tuned.
+- `demo-logo.html?logo=mercury|exa|whop` (or `#exa`). `test-*.html` are fixed wrappers used for filming.
+
 ## Files
-`inkbrush.js` (the kit), `demo-vercel.html` (6 s loop, `__setT`, `?still`; hold frame t = 4.4), `hero.png`, `sheet.png` (t = 0, .9, 1.5, 2, 2.6, 3, 3.4, 3.8, 4.4, 5.4), `compare.png` (hero beside Sengai, Jakugon and Seisetsu details), `refs/` (Met Open Access, see `refs/SOURCES.md`).
+`inkbrush.js` (the kit), `demo-vercel.html` (6 s loop, `__setT`, `?still`; hold frame t = 4.4), `demo-logo.html` and `test-{mercury,exa,whop}.html` (any logo), `hero.png`, `sheet.png` (t = 0, .9, 1.4, 1.9, 2.4, 2.9, 3.4, 3.8, 4.4, 5.4), `compare.png` (hero beside Sengai, Jakugon and Hakuin details), `test-{mercury,exa,whop}.png` and `tests.png` (flat above, painted below), `refs/` (Met Open Access, see `refs/SOURCES.md`).
 No third-party code is used. p5.brush was not used. The bristle model and shader are original.

@@ -1,36 +1,35 @@
 <!doctype html><html><meta charset="utf-8"><title>Ink brush kit · Vercel</title>
 <style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
 <canvas id="c"></canvas><script src="inkbrush.js"></script><script>
-// Kit test: the Vercel triangle painted in sumi. 0–0.6 s flat logo; it sinks into rice paper and pales to a wet ghost
-// wash; the brush paints it back in stroke order (left fall 丿, right fall 乀, quick dry sweeps across, the base last),
-// each stroke at brush speed; the ink soaks into the fibres; a red seal presses; hold; it all lifts back to the flat logo.
+// Kit test: the Vercel triangle painted in sumi with a few visible strokes (no clip, no flat fill underneath):
+// 0–0.6 s flat logo; it sinks into the rice paper and fades; the brush paints it back in stroke order —
+// left fall 丿 and right fall 乀 lay the two sides (their outer edges ARE the silhouette), a dry base stroke,
+// then a mid-grey sweep and a pale wash inside, with paper left showing; the ink soaks out; a 福 seal presses;
+// hold; everything lifts back to the flat logo.
 const T=6,C=document.getElementById('c'),IB=InkBrush(C,{paper:'#efe7d4',ink:'#1b1917',seal:'#c3361e'});
 const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b,c,d)=>ss((t-a)/(b-a))*(1-ss((t-c)/(d-c)));
-const H=300*Math.sqrt(3)/2,cx=250,cy=268,A=[cx,cy-2*H/3],B=[cx+150,cy+H/3],D=[cx-150,cy+H/3];
-const TRI=[A,B,D],ROUGH=IB.rough(TRI,.7,5);
-const xl=y=>cx-(y-A[1])/Math.sqrt(3),xr=y=>cx+(y-A[1])/Math.sqrt(3);
-// the strokes, in stroke order: [t0,t1, pts, options]
-const S=[];
-{const w=46,inL=[Math.cos(Math.PI/6),Math.sin(-Math.PI/6)]; // inward normals for the two falling edges
- const off=(p,n,d)=>[p[0]+n[0]*d,p[1]+n[1]*d];
- const nL=[Math.sqrt(3)/2,-.5],nR=[-Math.sqrt(3)/2,-.5];
- S.push([1.25,1.7,[off(A,nL,w*.32).map((v,i)=>v+(i?-8:0)),off([mix(A[0],D[0],.5),mix(A[1],D[1],.5)],nL,w*.36),off(D,nL,w*.3).map((v,i)=>v+(i?6:-6))],{w,seed:11,start:'blunt',end:'taper',dry:.6,water:.55}]);
- S.push([1.75,2.2,[off(A,nR,w*.32).map((v,i)=>v+(i?-8:0)),off([mix(A[0],B[0],.5),mix(A[1],B[1],.5)],nR,w*.37),off(B,nR,w*.3).map((v,i)=>v+(i?6:6))],{w,seed:23,start:'sharp',end:'blunt',dry:.62,water:.5}]);
- const rows=[[148,64,-.05],[200,64,.035],[258,70,-.025],[314,66,-.07]];
- rows.forEach(([y,w,tl],i)=>{const t0=2.25+i*.22,L=xr(y)-xl(y)+40,y0=y+tl*L/2,y1=y-tl*L/2;S.push([t0,t0+.27,[[xl(y)-20,y0],[mix(xl(y),xr(y),.5),y+(i%2?3:-3)],[xr(y)+20,y1]],
-   {w,seed:40+i*7,start:i%2?'sharp':'blunt',end:i===1?'flick':'none',dry:[.25,.64,.66,.74][i],load:.95,water:.3,tone:1}])});
- S.push([3.22,3.58,[[D[0]-10,D[1]-17],[cx,D[1]-15],[B[0]+10,D[1]-19]],{w:40,seed:91,start:'blunt',end:'blunt',dry:.55,water:.55}]);}
 function mix(a,b,k){return a+(b-a)*k}
+const H=300*Math.sqrt(3)/2,cx=250,cy=268,A=[cx,cy-2*H/3],B=[cx+150,cy+H/3],D=[cx-150,cy+H/3];
+const TRI=[A,B,D],lerp=(p,q,u)=>[mix(p[0],q[0],u),mix(p[1],q[1],u)];
+const jig=(p,q,n,amp,sd)=>{const o=[],L=Math.hypot(q[0]-p[0],q[1]-p[1]),nx=-(q[1]-p[1])/L,ny=(q[0]-p[0])/L;   // an edge, as a hand would follow it
+  for(let i=0;i<=n;i++){const u=i/n,e=amp*Math.sin(u*Math.PI)*(IB.noise(u*2.2+sd,sd)-.5);o.push([mix(p[0],q[0],u)+nx*e,mix(p[1],q[1],u)+ny*e])}return o};
+// the strokes in stroke order: [t0,t1, pts, options]. side:±1 = pts is the stroke's outer edge (laid on the logo edge).
+const S=[
+ [1.2,1.62, jig(A,lerp(A,D,.9),6,3,1).map((p,i)=>i?p:[A[0],A[1]-2]), {w:66,side:-1,seed:11,start:'sharp',end:'blunt',dry:.58,water:.5,streak:.45,pressMin:0}],
+ [1.68,2.12,jig(lerp(A,B,.05),lerp(A,B,.88),6,3,2), {w:80,side:1,seed:23,start:'sharp',end:'taper',dry:.66,water:.45,streak:.45,pressMin:.4}],
+ [2.2,2.6, jig([D[0]-1,D[1]],[B[0]+1,B[1]],5,2,3),         {w:46,side:-1,seed:31,start:'blunt',end:'blunt',dry:.8,water:.35,streak:.5,pressMin:.55}],
+ [2.72,3.08,[[166,258],[215,250],[275,262],[333,255]],    {w:78,seed:47,start:'blunt',end:'taper',dry:.15,water:.85,tone:.45,streak:.15,body:1}],
+];
+const WASH=[[250,140],[296,232],[318,300],[184,312],[204,232]];   // pale wash under the right-hand side
 function draw(t){t=((t%T)+T)%T;
-  const k=win(t,.5,1.05,5.15,5.75),ghost=win(t,.6,1.2,4.7,5.6),strokes=1-ss((t-4.95)/.75),soak=cl((t-1.5)/2.4)*(1-ss((t-5.0)/.7)),stamp=ss((t-3.62)/.22)*(1-ss((t-5.0)/.6));
+  const k=win(t,.5,1.05,5.15,5.75),fade=1-win(t,.6,1.25,4.9,5.6),strokes=1-ss((t-4.95)/.75),
+        soak=cl((t-1.5)/2.4)*(1-ss((t-5.0)/.7)),stamp=ss((t-3.62)/.22)*(1-ss((t-5.0)/.6)),wash=ss((t-2.6)/.5)*strokes;
   IB.begin();
-  // the flat logo pales into a wet ghost wash under the brush, then back
-  IB.clip(ROUGH.length&&k>0?ROUGH:TRI);
-  IB.flat(TRI,mix(1,0,ghost),0);if(ghost>0)IB.wash(TRI,{tone:.3*ghost,water:.95*ghost,seed:4,rough:false});
-  if(ghost>0&&strokes>0){for(const[t0,t1,pts,o]of S){const p=IB.brushT(t,t0,t1);if(p>0)IB.stroke(pts,Object.assign({},o,{p,tone:(o.tone??1)*strokes,water:o.water*strokes}))}}
-  IB.unclip();
-  if(stamp>0)IB.seal(B[0]-6,B[1]+48,46,{p:stamp,seed:7,rot:-.03,carve:(g,s)=>{const m=s*.5,r=s*.27;g.beginPath();g.moveTo(m,m-r);g.lineTo(m+r*.866*1.0,m+r*.5);g.lineTo(m-r*.866,m+r*.5);g.closePath();g.fill();
-    g.fillRect(s*.12,s*.12,s*.76,s*.035);g.fillRect(s*.12,s*.845,s*.76,s*.035)}});
+  if(fade>0)IB.flat(TRI,fade,0);                                  // the flat logo sinks into the paper and fades
+  if(wash>0)IB.wash(WASH,{tone:.26*wash,water:.95*wash,seed:4,amp:5});
+  // strokes are painted freely; the trim only shaves what overshoots the triangle by more than 1.5 units
+  if(strokes>0)IB.trim(TRI,1.5,()=>{for(const[t0,t1,pts,o]of S){const p=IB.brushT(t,t0,t1);if(p>0)IB.stroke(pts,Object.assign({},o,{p,tone:(o.tone??1)*strokes,water:o.water*strokes}))}});
+  if(stamp>0)IB.seal(B[0]-14,B[1]+62,58,{p:stamp,seed:7,rot:-.03,text:'福'});
   IB.soak(t,{k,soak:.25+.75*soak});}
 let now=0;window.__setT=t=>{now=t;draw(t)};
 function size(){IB.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}
