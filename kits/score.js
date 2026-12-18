@@ -7,6 +7,7 @@
 //   function render(t){ Score.frame(t); ...draw... }
 //   Score.mark('pill-left', p, {x:.3, y:.5, len:.6});      // anything else you animate with a progress 0..1
 //   Score.tap(1.84, {x:.7, y:.8, peak:2});                  // a discrete hit: a stamp, a stitch knot, a snip
+//   Score.tap(2.1, {x:.3, y:.6, action:'lay'});              // a piece laid down on the surface (a soft pat in any medium)
 //   Score.process(2.5, 3.1, {part:'press'});                // the process pass (part: the kit's step, or the whole cycle)
 //   Score.span('motion', 3.4, 5.0);                         // the hold's sway: quiet handling, not marks
 //   Score.span('quiet', 5.6, 6.0);                          // nothing may sound here
@@ -23,7 +24,7 @@
     const r = S.rec[id] || (S.rec[id] = { id, kind: o.kind || (TAP.test(id) ? 'tap' : 'stroke'), len: o.len ?? .2, s: [] });
     r.s.push([S.t, o.x ?? .5, o.y ?? .5, Math.max(0, Math.min(1, p)), o.pressure ?? 1]);
   };
-  S.tap = (t, o = {}) => { if (S.on && !S.taps.some(q => Math.abs(q.t - t) < 1e-6 && q.x === o.x)) S.taps.push({ t, x: o.x ?? .5, y: o.y ?? .5, peak: o.peak ?? 1 }); };
+  S.tap = (t, o = {}) => { if (S.on && !S.taps.some(q => Math.abs(q.t - t) < 1e-6 && q.x === o.x)) S.taps.push({ t, x: o.x ?? .5, y: o.y ?? .5, peak: o.peak ?? 1, action: o.action }); };
   S.process = (a, b, o = {}) => { const sign = typeof o === 'number' ? o : (o.sign ?? 1), part = o.part;   // part: the kit's process step, e.g. 'roll' | 'press' | 'peel'
     if (S.on && !S.procs.some(q => q[0] === a && q[1] === b)) S.procs.push([a, b, sign, part]); };
   S.span = (k, a, b) => { if (S.on && !S.spans[k].some(q => q[0] === a)) S.spans[k].push([a, b]); };
@@ -89,7 +90,7 @@
       }
       flush();
     });
-    S.taps.forEach(q => ev.push({ kind: 'tap', sign: 1, t0: q.t, t1: q.t + dt, length: 0, peak: q.peak, turns: [], samples: [[q.t, q.x, q.y, 0, q.peak]] }));
+    S.taps.forEach(q => ev.push({ kind: 'tap', sign: 1, t0: q.t, t1: q.t + dt, length: 0, peak: q.peak, action: q.action, turns: [], samples: [[q.t, q.x, q.y, 0, q.peak]] }));
     S.procs.forEach(([a, b, sign, part]) => ev.push({ kind: 'global', sign, t0: a, t1: b, peak: 1, frac: 1, part }));
     S.spans.motion.forEach(([a, b]) => ev.push({ kind: 'motion', sign: 1, t0: a, t1: b, length: 0, peak: .1, turns: [], samples: [[a, .5, .5, 0, .1], [b, .5, .5, 0, .1]] }));
     const quiet = t => S.spans.quiet.some(([a, b]) => t >= a && t <= b);

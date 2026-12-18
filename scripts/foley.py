@@ -139,7 +139,13 @@ class Foley:
         return keep
     def xpan(self, e): return float(np.mean([s[1] for s in e['samples']])) if e.get('samples') else .5
     def stroke(self, e, lvl): return getattr(self, '_stroke_' + self.style.replace('-', '_'))(e, lvl)
-    def tap(self, e, lvl): return getattr(self, '_tap_' + self.style.replace('-', '_'))(e, lvl)
+    def tap(self, e, lvl):
+        if e.get('action') == 'lay': return self._lay(lvl), e['t0'] + .003
+        return getattr(self, '_tap_' + self.style.replace('-', '_'))(e, lvl)
+    def _lay(self, lvl):
+        """A piece laid on the surface: a soft pat (paper, cloth or block), the same for every medium, never rationed."""
+        n = int(.06 * self.sr); dark = 900 if self.style in ('embroidery', 'ink-brush') else 2200
+        return self.mix(self.lp(self.pink(n, 1.2), dark) * self.ad(n, .002, .012) * .5, self.modal([(180, .02, -6), (420, .012, -10)], .003) * .2) * lvl * .3
     def process(self, e): return getattr(self, '_process_' + self.style.replace('-', '_'))(e)
     def shared(self, out): return out
     def motion(self, e):
