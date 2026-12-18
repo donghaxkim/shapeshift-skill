@@ -67,6 +67,24 @@ IB.soak(t,{k, soak, reach:Math.min(1,Math.max(.3,L.strokeWidth/28))});
 - **Still struggles.** Sharp mitred corners get rounded or slightly blobby where strokes overlap (Exa's chamfered bottom corners). The pointed tips of tapering wedges are not fully reached (Whop's left bar). Stroke order is simply top to bottom, not true calligraphic order. The thin-line mode is legible but less painterly than a broad mark: at 9 units there is little room for flying white. Mass mode is a fallback, not tuned.
 - `demo-logo.html?logo=mercury|exa|whop` (or `#exa`). `test-*.html` are fixed wrappers used for filming.
 
+## Occasion pieces (`inkbrush-props.js`)
+Load it after `inkbrush.js`; every `InkBrush(...)` then has `IB.props`. Every piece is painted with the kit's own marks only (loaded strokes, dabs, washes) plus one new core mark, **`IB.lift(draw, amt)`**: it takes ink back off the sheet (blotted paper, white spatter). In sumi-e, snow is the paper left bare, so lifts only show where there is ink or wash under them.
+```js
+const P = IB.props;                       // all take {p (0..1 draw-on), seed, tone, ink:'sumi'|'seal', fade}
+P.fir(pts,{size:12, shoots:2})            // bough: stem stroke, side shoots, then needles flicked either side, base to tip
+P.firTree(x, baseY, h,{width, tiers:6, lean, snow:1, star:{r}})  // wash body, trunk, tiers top-down, needle flicks, snow caps lifted
+P.holly(x,y,len,{leaves:3, berries:3})    // each leaf = two side-loaded strokes on a spiky edge, paper midrib left between
+P.berries(x,y,n,r)                        // vermilion dabs (dot + a turned blunt stroke) with a blotted highlight
+P.star(x,y,r,{points:5|8, style:'solid'|'rayed'})  // solid: pressed petals from the centre; rayed: flicked rays round a dot
+P.sky(box,{tone:.3, shape:'cloud'|'band'})// wet wash + broad strokes darkening to the ground line
+P.snow(box,{count, r, t, fall, avoid})    // spatter lifted out of the ink in 3 flicks; t/fall make it drift
+P.drift(pts)                              // a wet grey stroke whose firm belly is the drift edge
+P.cord(a,b) · P.ribbon(pts) · P.bow(x,y,s) · P.bauble(x,y,r,{ball:true})
+P.heart(x,y,s) · P.leaf(x,y,len,ang) · P.clover(x,y,s)
+```
+**How they draw on:** `p` runs the strokes in painting order at brush speed (`brushT`): stem before needles, trunk then tiers from the top, one leaf half then the other, star petals round the centre, dabs one by one. Lifts come last (snow caps at p > .82, highlights when the dab lands, spatter in three bursts). Use `fade` (0..1) to take a piece back out with the rest of the ink. `props.html` shows all pieces on one sheet with a progress sweep (`__setT`, `?still`, hold at t = 6); `props.png` is the 1080 still.
+**Limits:** red is the seal-paste channel, so berries/stars/bows print with a slightly patchy paste texture; there is no third colour (no gold). Lifts inside `IB.trim` only take off ink painted in that trim layer.
+
 ## Files
-`inkbrush.js` (the kit), `demo-vercel.html` (6 s loop, `__setT`, `?still`; hold frame t = 4.4), `demo-logo.html` and `test-{mercury,exa,whop}.html` (any logo), `hero.png`, `sheet.png` (t = 0, .9, 1.4, 1.9, 2.4, 2.9, 3.4, 3.8, 4.4, 5.4), `compare.png` (hero beside Sengai, Jakugon and Hakuin details), `test-{mercury,exa,whop}.png` and `tests.png` (flat above, painted below), `refs/` (Met Open Access, see `refs/SOURCES.md`).
+`inkbrush.js` (the kit), `inkbrush-props.js` + `props.html` / `props.png` (occasion pieces), `demo-vercel.html` (6 s loop, `__setT`, `?still`; hold frame t = 4.4), `demo-logo.html` and `test-{mercury,exa,whop}.html` (any logo), `hero.png`, `sheet.png` (t = 0, .9, 1.4, 1.9, 2.4, 2.9, 3.4, 3.8, 4.4, 5.4), `compare.png` (hero beside Sengai, Jakugon and Hakuin details), `test-{mercury,exa,whop}.png` and `tests.png` (flat above, painted below), `refs/` (Met Open Access, see `refs/SOURCES.md`).
 No third-party code is used. p5.brush was not used. The bristle model and shader are original.

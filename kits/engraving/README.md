@@ -113,3 +113,35 @@ contours where the distance field has a ridge. The lit/shaded split along a thic
 banknote than a classic engraving, and the lit-side lines make Exa's strokes read a little thinner than the flat mark.
 The distance field is a 1000² raster, so features under ~1 unit are softened. Under ~400 px the fine ground aliases
 into dashes.
+
+## Third ink
+`inks:{key, a, b}`: `b` (default `#9b2a2a`, a red) is a third plate channel printed exactly like `a` (multiplied, or
+opaque if lighter than the paper). Use it for cords, berries, bows, hearts. Draw with `ink:'b'`.
+
+## Occasion pieces (`engraving-props.js`)
+Load it after `engraving.js`; every instance then has `E.props`. Every piece is cut with the kit's own marks (swelling,
+tapering burin lines, tone by line width, flicks, keylines) and printed by `E.print`: no fills, no gradients. Sheet:
+`props.html` (`?still`, `window.__setT`, staggered draw-on sweep then a tarlatan wipe), `props.png`.
+```js
+const P = E.props;            // all take {progress 0..1, seed, ink:'key'|'a'|'b', light:[lx,ly]}
+P.fir(pathOrFn, {needle, w, stem, shoots, shootAt:[[u,side,len],..]})  // bough: stem, drooping side shoots, needles
+P.firTree(cx, baseY, h, {tiers, width, star})                          // small whole fir
+P.holly(cx, cy, len, angle, {spikes, breadth}) · P.leaf(...)            // spiked leaf, vein-hatched halves
+P.berries(cx, cy, r, {n}) · P.berry(cx, cy, r)                          // engraved spheres, highlight = bare paper
+P.star(cx, cy, r, {points:5|8, inner, rot}) · P.star(cx,cy,r,{rayed:true, rays})
+P.flake(x, y, r) · P.snowfall([[x,y,r],..], {avoid}) · P.falling(t, T, {n, box, rmin, rmax})  // seamless loop
+P.drift(topPathOrFn, {bottom, depth})                                   // snow line: bare paper over ruled shadow
+P.cord(a, b, {sag, w}) · P.ribbon(path, {width}) · P.bow(cx, cy, size)
+P.cap(cx, topY, w, {h}) → {hook:[x,y]}                                 // fluted bauble cap + wire hook
+P.heart(cx, cy, size) · P.clover(cx, cy, size)                         // contour relief, same lighting as logos
+```
+**How they draw on (`progress`).** The burin's order: fir — the stem is cut left→right along its path, needles open
+behind the cutting front, each side shoot starts when the front passes its root; tree — trunk, leader, then tiers top
+down; holly/leaf — keyline, midrib, then each half's vein hatching; berries — one after another, courses top down;
+star — keyline, then each facet's courses; rayed star — boss, rays one by one, flicks; flake — arms grow out (crystals,
+r ≥ 3.5) or flicks appear (tufts); drift — the broken edge line, then the shadow rules from the top; cord — grows from
+`a` to `b`; ribbon/bow — edges then courses; bow — tails, loops, knot; cap — box, flutes, crimped rim, hook; heart/clover
+— keyline, then contours from the edge inward. The tarlatan wipe takes them off like anything else (they honour the
+current clip and transform). Pieces are deterministic; fir and relief forms are cached by their arguments
+(`Engraving.form` at res 1, ~50 ms the first time). Snow is engraved, never discs: crystals are broken six-armed lines
+with barbs, small flakes are tufts of flicks. Weakest: the ribbon reads more as a stranded band than a folded silk.

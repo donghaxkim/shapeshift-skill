@@ -73,7 +73,32 @@ Or use the whole timeline: `DitherLogoDemo(canvas, L, {palette, medium, prompt})
   in ASCII mode a thin mark gets no glyphs of its own (only the aura) and hairline logos (< 3 device px even at 540)
   would need a bigger grid than the kit offers; a near-white mark on near-white ground has no tone room for shading.
 
-Files: `dither.js`, `logo-demo.js`, `demo-logo.html`, `test-mercury|exa|whop.html` + `.png`, `tests.png`,
+## Occasion pieces (`dither-props.js`)
+Load after `dither.js`; every `Dither()` then has `D.props` (also `DitherProps(D)`). Each piece is drawn only with the
+kit's marks: aliased raster on the device grid, tone by Bayer threshold (one half of a star arm, the far side of a
+berry), 1-px Bresenham keylines/wires/needles, hand-set highlight pixels, ROM-font glyph cells (5-wide hand cells for
+`* + o ^ '`, which a thresholded font turns into blobs). No smooth fills, no alpha. Positions/sizes in 500 units, or
+device px with `device:true`. Inks are palette names. Common options: `ink, shade, hi, keyline, seed, progress, soft, mode`.
+- `fir(pts)` bough: stem wire, side shoots, needles toward the tip (`mode:'glyph'` = `/ \` needles). `firTree(x,y,{h})`:
+  stepped tiers with sawtooth hems, dithered shade side, trunk, `ornaments`, `star`; `mode:'glyph'` = ASCII tree.
+- `holly(x,y,{size,leaves:2|3})` spiky leaves (real pointed outline + midrib) + `berries`; `berry/berries` dithered spheres.
+- `bulb(x,y,{size,lit,glow})` C9 light: green socket, dithered body, highlight pixel, dithered halo (`glowSkip` clips it); off = dim checker.
+- `star(x,y,{points:5|8|'rayed'|'glyph', twinkle, glow, facet})`.
+- `snow(t,{box,n,mode:'pixel'|'glyph'|'mix',loop,avoid})` 1-px, checker 3×3, plus, 5×5 flakes / `* + . '` glyphs.
+  `drift({y,x0,x1,depth,amp,taper})` crest keyline + Bayer stipple in the hollows (`mode:'glyph'`: `_ - / \` crest).
+- `cord(a,b,{sag})` (returns `at(u)` to hang bulbs), `ribbon(pts,{w})` twist bands + sheen pixels, `bow(x,y,{size})`.
+- `cap(x,y)` ribbed cap + wire hook, `bauble(x,y,{r,band})`; `heart`, `leaf` (`clover:3|4`); helpers `glyph`, `halo`, `line`, `lock`.
+
+**How they draw on (`progress` 0..1):** pixel pieces *resolve*: every pixel has an order along the piece's growth
+(bough base → tip and shoots after their joint, star/berry centre → out, tree top-down, cord from its anchor, bow knot →
+loops → tails) and appears when a front passes it; the front is a Bayer threshold, so the leading edge is an
+ordered-dither dissolve. Glyph pieces *build up*: each cell is typed `.` → `:` → glyph (`P.lock`). Snow `progress` =
+density (flakes join one by one); drift `progress` = build-up (the crest rises and its keyline settles in through Bayer).
+Sheet: `props.html` (`?still`, `window.__setT`, staggered draw-on sweep), `props.png`.
+Weak spots: glyph-mode fir bough reads as grass at small size; glyph drift is faint; pieces under ~5 device px are
+pixel sprites more than shapes (that is the medium, but they read less clearly than a clean dot at thumbnail).
+
+Files: `dither.js`, `dither-props.js`, `props.html` + `props.png`, `logo-demo.js`, `demo-logo.html`, `test-mercury|exa|whop.html` + `.png`, `tests.png`,
 `demo-vercel.html` (6 s loop, `?still`, `?medium=crt|lcd|eink|thermal`, `window.__setT`),
 `occasions-test.html` (amber CRT New Year: Bayer triangle, bursts, snow, icon set), `hero.png`, `sheet.png`,
 `compare.png`, `occasions.png`, `refs/` (`sheet.png`/`compare.png` predate the any-logo pass; `hero.png` is the fixed Vercel hold). No third-party code.

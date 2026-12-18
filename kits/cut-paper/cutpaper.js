@@ -35,7 +35,7 @@ const NL=4;
 
 const VS='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0,1);}';
 const FS=`precision highp float;varying vec2 u;
-uniform sampler2D L0,L1,L2,L3,SA,SB,SC;uniform float k,backlit,s,curl,grainA;uniform vec2 lt,cam;uniform vec3 card,glow;
+uniform sampler2D L0,L1,L2,L3,SA,SB,SC,RL;uniform float k,backlit,s,curl,grainA,shK,rlK;uniform vec2 lt,cam;uniform vec3 card,glow;
 uniform float H[4];uniform vec4 MV[4];uniform vec2 PV[4];uniform float FD[4];uniform float US[4];
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -61,7 +61,7 @@ float sf(int j,vec2 q,float hr){if(Us(j)<.5)return 1.;float base=Hh(j)-hr;if(bas
  vec2 uv=place(j,q+lt*dh*1.45+warp(j,q));
  float a0=ch(texture2D(SA,uv),j),a1=ch(texture2D(SB,uv),j),a2=ch(texture2D(SC,uv),j);
  float b=dh*.42;float a=b<1.?mix(a0,a1,b):mix(a1,a2,clamp((b-1.)/2.2,0.,1.));
- float dens=mix(.72,.40,clamp(dh/13.,0.,1.))*(.82+.36*fb(q*.045+float(j)*3.));
+ float dens=min(.95,mix(.72,.40,clamp(dh/13.,0.,1.))*(.82+.36*fb(q*.045+float(j)*3.))*shK);
  float ao=ch(texture2D(SC,place(j,q)),j)*.2*clamp(dh/2.,0.,1.);
  return (1.-a*dens)*(1.-ao);}
 float shade(vec2 q,float hr){return sf(0,q,hr)*sf(1,q,hr)*sf(2,q,hr)*sf(3,q,hr);}
@@ -78,6 +78,8 @@ vec3 sheetOver(int i,vec2 q,vec3 col){if(Us(i)<.5)return col;vec2 qw=q+warp(i,q)
   float fib=fb(q*.32+fi)*.5+fb(q*1.5+fi+3.)*.3+fb(mat2(.8,.6,-.6,.8)*q*vec2(2.6,.7)+fi)*.2,tone=fb(q*.022+fi)-.5,grain=h(q*3.1+fi)-.5;
   vec3 pc=c.rgb*(1.-(fib-.5)*.11-tone*.12-grain*.03)+((fib-.5)*.025+tone*.02)*(1.-c.rgb);
   pc*=tooth(q,fi,.32);
+  // relief: folded facets, scores and same-sheet overlap shade painted with K.tone/K.ridge/K.crease (neutral .5)
+  float rv=(ch(texture2D(RL,uv),i)-.5)*2.;pc=pc*(1.+rv*rlK*k)+max(rv,0.)*rlK*.12*k*(1.-pc);
   // sag and curl tilt the sheet towards / away from the lamp
   float wf=float(i)*13.1+3.;
   vec2 wg=vec2(fb((q+vec2(4,0))*.011+wf)-fb((q-vec2(4,0))*.011+wf),fb((q+vec2(0,4))*.011+wf)-fb((q-vec2(0,4))*.011+wf));
@@ -121,24 +123,25 @@ const pip=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const
 
 window.CutPaper=function(canvas,opts={}){
   const U=500, gl=canvas.getContext('webgl',{preserveDrawingBuffer:true,antialias:false,premultipliedAlpha:false});
-  const cfg=Object.assign({card:'#ece4d4',glow:'#ffd68a',light:[-.74,-.67],soft:[.5,2.3,6.5],curl:2.2,grain:.022,backlit:false},opts);
-  const Ls=[...Array(NL)].map(()=>{const c=document.createElement('canvas');return{c,g:c.getContext('2d'),dirty:true,used:false}});
+  const cfg=Object.assign({shadow:1,relief:.42,card:'#ece4d4',glow:'#ffd68a',light:[-.74,-.67],soft:[.5,2.3,6.5],curl:2.2,grain:.022,backlit:false},opts);
+  const Ls=[...Array(NL)].map(()=>{const c=document.createElement('canvas'),r=document.createElement('canvas');return{c,g:c.getContext('2d'),r,rg:r.getContext('2d',{willReadFrequently:true}),dirty:true,used:false}});
+  const rpack=document.createElement('canvas'),rpg=rpack.getContext('2d');
   const pack=document.createElement('canvas'),tmp=document.createElement('canvas'),tg=tmp.getContext('2d',{willReadFrequently:true});
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
   const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const lp=gl.getAttribLocation(pg,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
   const un=n=>gl.getUniformLocation(pg,n);
-  const TN=['L0','L1','L2','L3','SA','SB','SC'];
+  const TN=['L0','L1','L2','L3','SA','SB','SC','RL'];
   const texs=TN.map((nm,i)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
     for(const[a,b]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);
     gl.uniform1i(un(nm),i);return t});
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
   let cur=0;const K={U,cfg,hash,layers:Ls};
   const g=()=>Ls[cur].g;
-  K.resize=n=>{canvas.width=canvas.height=n;const m=Math.min(n,1400);for(const L of Ls){L.c.width=L.c.height=m;L.dirty=true}
+  K.resize=n=>{canvas.width=canvas.height=n;const m=Math.min(n,1400);for(const L of Ls){L.c.width=L.c.height=L.r.width=L.r.height=m;L.dirty=true}rpack.width=rpack.height=m;
     const b=Math.max(256,Math.round(m/2));for(const c of[pack,tmp])c.width=c.height=b;K.begin()};
-  K.begin=()=>{for(const L of Ls){const q=L.c.width/U;L.g.setTransform(1,0,0,1,0,0);L.g.clearRect(0,0,L.c.width,L.c.height);L.g.setTransform(q,0,0,q,0,0);L.dirty=true;L.used=false}cur=0};
+  K.begin=()=>{for(const L of Ls){const q=L.c.width/U;L.g.setTransform(1,0,0,1,0,0);L.g.clearRect(0,0,L.c.width,L.c.height);L.g.setTransform(q,0,0,q,0,0);L.rg.setTransform(1,0,0,1,0,0);L.rg.fillStyle='rgb(128,128,128)';L.rg.fillRect(0,0,L.r.width,L.r.height);L.rg.setTransform(q,0,0,q,0,0);L.dirty=true;L.used=false}cur=0};
   K.layer=i=>{cur=i;Ls[i].dirty=true;return K};
   // ---- knife geometry: a hand-cut line is short straight facets with tiny deflections, never a perfect vector
   K.knife=(pts,o={})=>{const seed=o.seed??pts.length*7.3+pts[0][0],step=o.step??9,dev=o.dev??.32,out=[],n=pts.length;
@@ -174,6 +177,47 @@ window.CutPaper=function(canvas,opts={}){
     const n=Math.max(2,Math.round(L/6)),st=o.strength??1,sd=o.seed??p[0]*.37+q[1];
     for(let j=0;j<n;j++){const u0=j/n,u1=(j+1)/n,f=st*(.35+.65*hash(sd+j*1.7))*Math.sin(Math.PI*(j+.5)/n)**.5;
       for(const[s,col,al]of[[.4,'255,255,255',.16],[-.4,'0,0,0',.2]]){c.strokeStyle=`rgba(${col},${(al*f).toFixed(3)})`;c.beginPath();c.moveTo(mix(p[0],q[0],u0)+nx*s,mix(p[1],q[1],u0)+ny*s);c.lineTo(mix(p[0],q[0],u1)+nx*s,mix(p[1],q[1],u1)+ny*s);c.stroke()}}c.restore();Ls[cur].dirty=true};
+  // ---- relief: the paper's own folds. Painted per sheet into a hidden relief map (neutral grey), used only by
+  // K.light (so k=0 stays the flat original and silhouettes are untouched). v in -1..1: +1 = a facet turned to the
+  // lamp, -1 = turned away. Real folded paper is flat facets, so tones are flat per facet, never airbrushed.
+  const LT=()=>{const l=cfg.light,n=Math.hypot(...l);return[l[0]/n,l[1]/n]};
+  const rg=()=>Ls[cur].rg, grey=v=>{const c=Math.round(128+Math.max(-1,Math.min(1,v))*120);return`rgb(${c},${c},${c})`};
+  K.lamp=LT;
+  K.ctx=()=>Ls[cur];   // {g, rg} of the current sheet (props use it to nudge a newly laid piece)
+  // tone of a flat facet tilted towards direction (nx,ny) by `tilt` (0 = lying flat, 1 = steep)
+  K.lit=(nx,ny,tilt=.7)=>{const l=LT(),n=Math.hypot(nx,ny)||1;return(nx*l[0]+ny*l[1])/n*tilt};
+  K.tone=(shape,v,o={})=>{const c=rg();c.save();c.fillStyle=grey(v);const p=shape instanceof Path2D?shape:toPath(shape,{exact:1});
+    if(o.clip){c.clip(o.clip instanceof Path2D?o.clip:toPath(o.clip,{exact:1}),o.clipRule||'nonzero')}c.fill(p,o.rule||'nonzero');c.restore();Ls[cur].dirty=true};
+  // a polygon folded along the line a→b (mountain: both halves fall away from the crease; valley: inverse)
+  K.foldPoly=(pts,a,b,o={})=>{const tilt=o.tilt??.6,sg=o.valley?-1:1,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,R=2000;
+    const P=pts instanceof Path2D?pts:toPath(pts,{exact:1});
+    for(const s of[1,-1]){const half=[[a[0]-dx/L*R,a[1]-dy/L*R],[b[0]+dx/L*R,b[1]+dy/L*R],[b[0]+dx/L*R+nx*s*R,b[1]+dy/L*R+ny*s*R],[a[0]-dx/L*R+nx*s*R,a[1]-dy/L*R+ny*s*R]];
+      K.tone(half,K.lit(nx*s*sg,ny*s*sg,tilt)+(o.bias||0),{clip:P})}
+    if(o.crease!==0)K.crease(a,b,{strength:o.crease??.8,valley:o.valley})};
+  // a crease line (score + fold): one lit lip and one shaded lip, which side depends on the lamp
+  K.crease=(p,q,o={})=>{const c=rg(),L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,nx=-(q[1]-p[1])/L,ny=(q[0]-p[0])/L,st=o.strength??1,w=o.width??.5,l=LT();
+    const sd=(nx*l[0]+ny*l[1])>=0?1:-1,sg=o.valley?-1:1,n=Math.max(1,Math.round(L/5)),seed=o.seed??p[0]*.71+q[1]*.3;c.save();c.lineWidth=w;c.lineCap='round';
+    for(let j=0;j<n;j++){const u0=j/n,u1=(j+1)/n,f=st*(.55+.45*hash(seed+j*1.3));
+      for(const[s,v]of[[sd*w*.5,.9*f*sg],[-sd*w*.5,-.9*f*sg]]){c.strokeStyle=grey(v);c.beginPath();c.moveTo(mix(p[0],q[0],u0)+nx*s,mix(p[1],q[1],u0)+ny*s);c.lineTo(mix(p[0],q[0],u1)+nx*s,mix(p[1],q[1],u1)+ny*s);c.stroke()}}
+    c.restore();Ls[cur].dirty=true};
+  // a pleat: a gathered fold that dies out from p (width w) to nothing at q: two thin facets, one to the lamp, one away
+  K.pleat=(p,q,o={})=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,nx=-(q[1]-p[1])/L,ny=(q[0]-p[0])/L,w=(o.width??5)/2,t=o.tilt??.8,sg=o.valley?-1:1;
+    K.tone([p,[p[0]+nx*w,p[1]+ny*w],q],K.lit(nx*sg,ny*sg,t));K.tone([p,[p[0]-nx*w,p[1]-ny*w],q],K.lit(-nx*sg,-ny*sg,t))};
+  // fold ANY shape along its medial line (a distance field from K.field): each side of the ridge tilts towards its
+  // own nearest edge, so strokes become centre-scored folded strips and round parts become shallow cones.
+  // o.width limits the folded band to within `width` of the edge; o.valley flips it; o.tilt sets steepness.
+  K.ridge=(F,o={})=>{const c=rg(),W=c.canvas.width,q=W/U,b=F.box,tilt=o.tilt??.55,sg=o.valley?-1:1,l=LT(),wd=o.width??1e9;
+    const x0=Math.max(0,Math.floor((b[0]-2)*q)),y0=Math.max(0,Math.floor((b[1]-2)*q)),x1=Math.min(W,Math.ceil((b[2]+3)*q)),y1=Math.min(W,Math.ceil((b[3]+3)*q));
+    const im=c.getImageData(x0,y0,x1-x0,y1-y0),d=im.data,iw=x1-x0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const X=(x+.5)/q,Y=(y+.5)/q,dd=F.at(X,Y);if(dd<=-.5||dd>wd)continue;
+      const e=.7,gx=F.at(X+e,Y)-F.at(X-e,Y),gy=F.at(X,Y+e)-F.at(X,Y-e),gl=Math.hypot(gx,gy);if(gl<.15)continue;
+      const v=-(gx*l[0]+gy*l[1])/gl*tilt*sg+(o.bias||0),cv=Math.round(128+Math.max(-1,Math.min(1,v))*120),i=((y-y0)*iw+(x-x0))*4;d[i]=d[i+1]=d[i+2]=cv}
+    c.putImageData(im,x0,y0);Ls[cur].dirty=true};
+  // shade a piece throws on paper of the SAME sheet laid before it (pieces glued flat on one another)
+  K.overShade=(shape,o={})=>{const c=rg(),l=LT(),off=o.offset??1.6,bl=o.blur??1.4,q=c.canvas.width/U;c.save();c.filter=`blur(${(bl*q).toFixed(1)}px)`;
+    c.translate(-l[0]*off,-l[1]*off);c.fillStyle=grey(-(o.strength??.75));c.fill(shape instanceof Path2D?shape:toPath(shape,{exact:1}),o.rule||'nonzero');c.restore();Ls[cur].dirty=true};
+  const packRelief=()=>{const w=rpack.width;const out=rpg.createImageData(w,w),d=out.data,ch=Ls.map(L=>L.rg.getImageData(0,0,w,w).data);
+    for(let p=0;p<d.length;p+=4){d[p]=ch[0][p];d[p+1]=ch[1][p];d[p+2]=ch[2][p];d[p+3]=ch[3][p]}return out};
   K.poly={
     ngon:(cx,cy,r,n,rot=-Math.PI/2)=>[...Array(n)].map((_,i)=>[cx+Math.cos(rot+i*2*Math.PI/n)*r,cy+Math.sin(rot+i*2*Math.PI/n)*r]),
     circle:(cx,cy,r,n=48)=>K.poly.ngon(cx,cy,r,n,0),
@@ -289,12 +333,12 @@ window.CutPaper=function(canvas,opts={}){
   let shadowKey='';
   K.light=(t,o={})=>{const k=o.k??1;gl.viewport(0,0,canvas.width,canvas.height);
     let any=false;for(let i=0;i<NL;i++)if(Ls[i].dirty){upload(i,Ls[i].c);Ls[i].dirty=false;any=true}
-    if(any||!shadowKey){shadowKey='1';upload(4,blurPack(cfg.soft[0]));upload(5,blurPack(cfg.soft[1]));upload(6,blurPack(cfg.soft[2]))}
+    if(any||!shadowKey){upload(7,packRelief());shadowKey='1';upload(4,blurPack(cfg.soft[0]));upload(5,blurPack(cfg.soft[1]));upload(6,blurPack(cfg.soft[2]))}
     const H=(o.h||[1,2,3,4]).slice();for(let i=1;i<NL;i++)H[i]=Math.max(H[i],H[i-1]+.4);
     const MVv=[],PVv=[],FDv=[];
     for(let i=0;i<NL;i++){const m=(o.move&&o.move[i])||[0,0,0,1];MVv.push(m[0],m[1],m[2],m[3]);const p=(o.pivot&&o.pivot[i])||[250,250];PVv.push(p[0],p[1]);FDv.push(o.fold?o.fold[i]??1:1)}
     gl.uniform1fv(un('H'),H);gl.uniform4fv(un('MV'),MVv);gl.uniform2fv(un('PV'),PVv);gl.uniform1fv(un('FD'),FDv);gl.uniform1fv(un('US'),Ls.map(L=>L.used?1:0));
-    gl.uniform1f(un('k'),k);gl.uniform1f(un('s'),t*.37);gl.uniform1f(un('backlit'),(o.backlit??cfg.backlit)?1:0);
+    gl.uniform1f(un('k'),k);gl.uniform1f(un('shK'),o.shadow??cfg.shadow);gl.uniform1f(un('rlK'),o.relief??cfg.relief);gl.uniform1f(un('s'),t*.37);gl.uniform1f(un('backlit'),(o.backlit??cfg.backlit)?1:0);
     gl.uniform1f(un('curl'),o.curl??cfg.curl);gl.uniform1f(un('grainA'),o.grain??cfg.grain);gl.uniform2f(un('cam'),...(o.cam||[0,0]));
     const l=cfg.light,ll=Math.hypot(...l);gl.uniform2f(un('lt'),l[0]/ll,l[1]/ll);gl.uniform3fv(un('card'),hex(o.card||cfg.card));gl.uniform3fv(un('glow'),hex(cfg.glow));
     gl.drawArrays(gl.TRIANGLES,0,3)};

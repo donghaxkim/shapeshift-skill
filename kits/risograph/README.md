@@ -66,3 +66,20 @@ accept a Path2D and fill **evenodd** (holes stay holes, parts stay separate); `R
 `demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html`, `test-*.png` (t=3.4, 1080), `tests.png`.
 
 Files: `riso.js`, `riso-logo.js`, `demo-logo.html`/`demo-logo.js`, `demo-vercel.html` (`window.__setT`, `?still`), `hero.png` (t=3.6), `sheet.png`, `compare.png`, `refs/`.
+
+## Occasion pieces (`riso-props.js`, load after `riso.js`)
+`const Pr = Riso.props(R)` draws seasonal pieces **as plates**, never as vector art: a solid ink shape, a second ink as an
+off-set line/dot screen for shade (it overprints), and paper knocked out for highlights, veins, creases and snow.
+Common opts: `ink`, `shade`, `knock:[plates]` (print on paper inside a ground, trapped by `choke`), `mis:[dx,dy]` (the
+ink lands off its knockout: paper sliver one side, overprint the other; seeded default ≈2.5u), `seed`, `d`, `screen`,
+`progress` 0..1.
+- `fir(pts)` bough with side shoots and needles · `tree(x,yBase,h,{snow, trunk})` 3-tier fir with paper snow caps
+- `holly(x,y,s,ang,{flip})` real spiked leaf, paper midrib · `berries(x,y,r,n)` paper highlight + shade crescent
+- `star(x,y,r,{points:5|8|'rays', rays:[[ang,len]..], halo:{r,d}, open:{plates,r}})` (5/8 get a folded half in `shade`)
+- `snow(t,{area,n,size,speed,avoid,knock})` paper flakes, re-cut every sheet (10 fps stop-motion fall) → Path2D
+- `drift({x0,x1,y,h,band,knock})` paper snow bank with a tight stepped dot band where the plate opens into it
+- `cord(a,b,{sag,w})` twisted (paper ticks) · `ribbon(pts,{w})` · `bow(x,y,s)` · `cap(x,y,s)` → `{hang}` bauble cap+hook
+- `heart(x,y,s)` · `leaf(x,y,s,ang)` paper veins · `clover(x,y,s,{leaves:3|4})`; low-level `put/knock` for your own shapes.
+**How they draw on:** `progress` feeds the piece through the drum top→bottom of its own box (ragged leading edge, ink
+starved into dots near the front) while its ink slides into register; snow flakes grow as the stencil opens; the drift's
+bank rises and its dots open. `props.html` (sweep, `__setT`, `?still`), `props.png` (t=3.4, 1080).

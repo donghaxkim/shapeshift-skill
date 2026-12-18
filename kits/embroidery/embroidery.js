@@ -127,8 +127,10 @@ window.Embroidery=function(canvas,opts={}){
     g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.stroke();g.setLineDash([]);g.globalAlpha=1});
   // ---- the primitive: one stitch (thread lying between two needle holes)
   let sid=0;
-  E.stitch=(x0,y0,x1,y1,o={})=>{E.queue.push({x0,y0,x1,y1,w:o.w??cfg.thread,c:o.c||'key',id:sid++,lift:o.lift??0});};
-  E.pad=(pts,amt=.35)=>E.queue.push({pad:toPath(pts),amt});
+  // groups: E.group(name) tags every following stitch; E.sew(t,{groups:{name:p}}) then sews each group to its own progress p
+  let grp=null;E.group=name=>{const prev=grp;grp=name??null;return prev};
+  E.stitch=(x0,y0,x1,y1,o={})=>{E.queue.push({x0,y0,x1,y1,w:o.w??cfg.thread,c:o.c||'key',id:sid++,lift:o.lift??0,g:grp});};
+  E.pad=(pts,amt=.35)=>E.queue.push({pad:toPath(pts),amt,g:grp});
   const J=(id,s)=>(hash(id*s)-.5);
   // satin column: railIn/railOut are polylines sampled at matching params (same length arrays) or functions u→[x,y]
   const sampler=r=>typeof r==='function'?r:(u=>{const n=r.length-1,x=cl(u)*n,i=Math.min(n-1,Math.floor(x)),f=x-i;return[mix(r[i][0],r[i+1][0],f),mix(r[i][1],r[i+1][1],f)]});
@@ -273,10 +275,20 @@ window.Embroidery=function(canvas,opts={}){
     // needle holes left by stitches not (or no longer) sewn
     if(o.holes){a.fillStyle=`rgba(40,34,28,${.35*o.holes})`;for(let i=full;i<N;i++){const s=Q[i];if(s.pad)continue;for(const[x,y]of[[s.x0,s.y0],[s.x1,s.y1]]){a.beginPath();a.arc(x,y,.42,0,7);a.fill()}}}
     const pads=[];let last=null;
+    if(o.groups){ // per-group progress: stitch i of group g is sewn when p_g*n_g > its rank; ungrouped stitches follow count
+      if(E._gN!==N){E._gN=N;const cnt0={};E._rank=Q.map(s=>s.g!=null?(cnt0[s.g]=(cnt0[s.g]||0)+1)-1:-1);E._gcount=cnt0}
+      let busy=cnt<N&&cnt>0;
+      for(let i=0;i<N;i++){const s=Q[i],gp=s.g!=null?o.groups[s.g]:undefined;
+        const v=gp===undefined?Math.max(0,Math.min(1,cnt-i)):Math.max(0,Math.min(1,gp*E._gcount[s.g]-E._rank[i]));
+        if(gp!==undefined&&gp>0&&gp<1)busy=true;
+        if(v<=0){if(o.holes&&!s.pad&&gp!==undefined){a.fillStyle=`rgba(40,34,28,${.35*o.holes})`;for(const[x,y]of[[s.x0,s.y0],[s.x1,s.y1]]){a.beginPath();a.arc(x,y,.42,0,7);a.fill()}}continue}
+        if(s.pad){pads.push(s);continue}drawStitch(s,v);if(v<1||!last||last[1]>=1)last=[s,v]}
+      if(!busy)last=null;
+    }else{
     for(let i=0;i<full;i++){const s=Q[i];if(s.pad){pads.push(s);continue}drawStitch(s);last=[s,1]}
-    if(full<N&&!Q[full].pad&&part>0){drawStitch(Q[full],part);last=[Q[full],part]}
+    if(full<N&&!Q[full].pad&&part>0){drawStitch(Q[full],part);last=[Q[full],part]}}
     // needle: steel, rides above the cloth; thread runs from its eye back to the last hole
-    if(o.needle&&last&&cnt<N){const[s,f]=last,tx=mix(s.x0,s.x1,f),ty=mix(s.y0,s.y1,f),ang=-1.05+Math.sin(t*9)*.08,L=78,lift=o.needleLift??(1-Math.abs(Math.sin(cnt*.9)))*6;
+    if(o.needle&&last&&(o.groups||cnt<N)){const[s,f]=last,tx=mix(s.x0,s.x1,f),ty=mix(s.y0,s.y1,f),ang=o.needleAng??(-1.05+Math.sin(t*9)*.08),L=o.needleLen??78,lift=o.needleLift??(1-Math.abs(Math.sin(cnt*.9)))*6;
       const hx=tx+Math.cos(ang)*L,hy=ty+Math.sin(ang)*L-lift;const th=ang,R=Math.round(127.5+127*Math.cos(2*th)),G=Math.round(127.5+127*Math.sin(2*th));
       // thread from eye: pulled taut as the stitch completes
       const sag=(1-f)*14+2,mx=(hx+tx)/2+10,my=(hy+ty)/2+sag;a.strokeStyle=col(s.c);a.lineWidth=s.w*.9;a.beginPath();a.moveTo(hx-2,hy+2);a.quadraticCurveTo(mx,my,tx,ty);a.stroke();

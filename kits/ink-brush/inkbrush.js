@@ -16,6 +16,7 @@
 // IB.dot(x,y,r,o)                     one pressed dab
 // IB.enso(cx,cy,r,o)                  the zen circle: one stroke, blunt start, runs dry, sharp release
 // IB.seal(x,y,size,o)                 carved red seal stamp (text or a carve(g,s) callback), o.p = how far pressed
+// IB.lift(draw,amt)                 take ink off (reserved paper, white spatter) where draw(g) paints
 // IB.trim(shape,d,fn)                paint fn() freely, then shave only what overshoots the shape by more than d units
 // IB.plan(L) / IB.paintPlan(L,plan,t,o)  any logo: medial-axis strokes (one per strut/ring/bar), painted in order
 // IB.clip(shape) / IB.unclip()        hard clip (avoid for logos: it hides the strokes' own edges)
@@ -138,6 +139,11 @@ window.InkBrush=function(canvas,opts={}){
     mg.fillStyle='#fff';mg.fill(pth,'evenodd');if(d>0){mg.strokeStyle='#fff';mg.lineWidth=2*d;mg.lineJoin='round';mg.stroke(pth)}
     tg.setTransform(1,0,0,1,0,0);tg.drawImage(mk,0,0);
     g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='lighter';g.drawImage(TL,0,0);g.restore()};
+  // LIFT (reserved paper / white spatter). IB.lift(draw, amt): draw(g) paints shapes in the current layer's units; wherever
+  // it paints, the ink already laid in this layer is taken off by amt (0..1): blotted with paper, or spattered gofun white.
+  // Snow in sumi-e is the paper left bare, so lifts only show where there is ink or wash under them.
+  IB.lift=(draw,amt=1)=>{if(amt<=0)return;g.save();g.globalCompositeOperation='destination-out';g.fillStyle=g.strokeStyle=`rgba(255,255,255,${cl(amt)})`;draw(g);
+    g.globalCompositeOperation='destination-over';g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore()};
   IB.flat=(s,ink=1,water=0,ch)=>{g.fillStyle=col(ink,water,ch);g.fill(toPath(s),'evenodd')};
   // hand-cut polygon: each edge walked in 1.5-unit steps, offset by 1/f noise (±amp units)
   IB.rough=(pts,amp=.8,seed=1)=>{const out=[],n=pts.length;for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L,m=Math.ceil(L/1.5);

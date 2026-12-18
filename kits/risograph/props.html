@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Risograph kit · occasion pieces</title>
+<style>html,body{margin:0;height:100%;background:#e9e4d8;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style></head>
+<body><canvas id="c" role="img" aria-label="Risograph occasion pieces printed in yellow, red, green and blue: fir bough, fir tree, holly and berries, three stars, snow and a drift, cord, bauble cap, ribbon, bow, heart, leaf and clover"></canvas>
+<script src="riso.js"></script><script src="riso-props.js"></script>
+<script>
+// Every occasion piece on one riso sheet, 4 drums: yellow, bright red, green, blue (lightest first).
+// Each piece prints in (feeds through the drum, slides into register) one after another, holds, then unprints.
+const T=6,C=document.getElementById('c');
+const R=Riso(C,{paper:'#f3eee2',inks:{yellow:'#ffe800',red:'#f15060',green:'#00a95c',blue:'#0078bf'}});
+const Pr=Riso.props(R);
+const ss=x=>{x=x<0?0:x>1?1:x;return x*x*x*(x*(6*x-15)+10)};
+function draw(t){t=((t%T)+T)%T;
+  const P=i=>ss((t-.3-i*.15)/.7)*(1-ss((t-4.7-i*.04)/.6));
+  R.begin();R.marks('blue');
+  // row 1 · fir bough, fir tree, holly + berries
+  Pr.fir([[34,150],[80,118],[130,96],[192,84]],{ink:'green',shade:'blue',seed:3,progress:P(0)});
+  Pr.tree(262,172,140,{ink:'green',shade:'blue',trunk:'red',snow:true,seed:4,progress:P(1)});
+  Pr.holly(396,104,72,-2.5,{ink:'green',shade:'blue',seed:5,progress:P(2)});
+  Pr.holly(400,106,70,-.55,{ink:'green',shade:'blue',seed:6,flip:true,progress:P(2)});
+  Pr.berries(395,108,8.5,3,{ink:'red',shade:'blue',seed:7,progress:P(3)});
+  // row 2 · stars, and a blue night panel with a rayed star, snowfall and a drift (paper knocked out of the plate)
+  Pr.star(70,262,42,{points:5,ink:'yellow',shade:'red',shadeScreen:'dot',shadeD:.35,seed:8,progress:P(4)});
+  Pr.star(172,262,42,{points:8,ink:'red',seed:9,progress:P(5)});
+  const pan=[[232,196],[478,196],[478,334],[232,334]];
+  if(P(6)>0)R.fill(pan,'blue',1);
+  Pr.drift({x0:232,x1:478,y:334,h:22,band:16,knock:'blue',seed:2,progress:P(7)});
+  Pr.snow(t,{area:[232,196,478,320],n:46,size:3,knock:'blue',seed:3,progress:P(7),avoid:(x,y)=>Math.hypot(x-300,y-252)<34});
+  Pr.star(300,252,36,{points:'rays',ink:'yellow',knock:'blue',halo:{r:58,d:.6},open:{plates:'blue',r:70},seed:10,progress:P(6)});
+  Pr.tree(420,312,82,{ink:'green',knock:'blue',seed:11,progress:P(8)});
+  // row 3 · cord + bauble cap hanging a red bauble, ribbon band + bow, heart, leaf, clover
+  Pr.cord([28,352],[150,352],{ink:'red',sag:14,seed:12,progress:P(9)});
+  const cp=Pr.cap(66,388,26,{ink:'blue',seed:13,progress:P(9)});
+  const bb=new Path2D();bb.arc(66,422,26,0,7);Pr.put(bb,'red',{progress:P(10),seed:14},[38,394,94,450]);
+  {const hl=new Path2D();hl.arc(57,412,6,0,7);Pr.knock(hl,'red',{progress:P(10),seed:14},[38,394,94,450]);
+   const s=new Path2D();s.arc(72,428,22,0,7);Pr.put(s,'blue',{progress:P(10),seed:14},[38,394,94,450],.35,'line',2,2);}
+  Pr.ribbon([[118,470],[160,455],[205,462],[248,450]],{ink:'red',shade:'blue',w:14,seed:15,progress:P(11)});
+  Pr.bow(182,410,36,{ink:'red',shade:'blue',seed:16,progress:P(11)});
+  Pr.heart(300,420,74,{ink:'red',shade:'blue',shadeD:.4,seed:17,progress:P(12)});
+  Pr.leaf(358,468,62,-1.1,{ink:'green',shade:'blue',seed:18,progress:P(13)});
+  Pr.clover(440,412,74,{ink:'green',shade:'yellow',shadeScreen:'dot',shadeD:.5,seed:19,progress:P(14)});
+  R.print(t,{k:1});
+}
+let now=3.4;window.__setT=t=>{now=t;draw(t)};
+function size(){R.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(Math.floor((n-t0)/1000*24)/24);requestAnimationFrame(f)})}
+</script></body></html>

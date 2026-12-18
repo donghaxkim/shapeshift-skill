@@ -96,3 +96,29 @@ out; pass `hard:true` for the exit scrub).
 - Construction is generic (box, circle, hull, axes), not a designer's real proportion grid.
 - Part shading treats each part as one cylinder-like form along its long axis, so compact, complex parts get a plain diagonal hatch.
 - A frame of Mercury takes about 0.3 s to draw, so live playback stutters on slow machines. Stills are deterministic.
+
+## Occasion pieces (`pencil-props.js`)
+Load after `pencil.js`; every kit then has `K.props` (or call `PencilProps(K)`). All pieces are drawn with the kit's
+own marks: freehand outlines that cross at corners, form-following hatching, a shadow-side cross layer, stump,
+eraser lifts and a last 6B accent. No fills or gradients. Each takes `progress` (0..1, draws on in that artist's order),
+`seed`, `ch` (`'g'` graphite or `'c'` the kit's coloured pencil, i.e. `cfg.accent`) and `p` (pressure scale).
+Sheet: `props.html` (`__setT`, `?still`, progress sweep 0–3.4 s), `props.png`.
+
+| call | piece · how it draws on |
+|---|---|
+| `hollyLeaf(base,tip,{width,spikes,spike,dip})` | real holly outline with spikes · outline → hatch → shadow half crossed (leaf folds on its midrib) → 6B on the shadow half → stump → midrib + sheen lifted with the eraser → each spike tip flicked with a 6B |
+| `berry([x,y,r])`, `berries(list)` | red pencil · circle → two red hatch layers → graphite shadow crescent → blossom-end dot → crisp eraser glint; berries one after another |
+| `holly(node,{leaves:[[angle,len,width]..],berries:[[dx,dy,r]..],gap})` | sprig: leaves fan out of the node one after another, graphite under the berries is lifted, then the berries |
+| `fir(pts,{needle,step,shoots})` | bough: stem → needles swept forward, both sides, darker on the shadow side, growing along the stem → side shoots → stump |
+| `firTree(base,h,{tiers,ratio})` | trunk + 2H axis → drooping tiers of needles top-down → shadow-side hatch and stump |
+| `star(c,r,{points:5|8,inner})`, `star(c,r,{rayed:true,rays})` | 2H circle → outline → facets hatched (dark and light side of each point) → spines → stump → eraser glint; rayed: small core, rays of 3 lengths |
+| `snow(box,{mode:'drawn'|'lift',n,size,t})` | drawn asterisk flakes on white paper, or eraser lifts on tone; `t` makes them fall |
+| `drift(pts,{depth})` | snow line: the snow is the paper; the lip is shaded and stumped under the line, a few lifts sparkle |
+| `cord(a,b,{w,sag})` | twisted cord: two edges then twist ticks from a downwards |
+| `ribbon(pts,{w,folds})`, `bow(c,s)` | band edges → hatched along (in `ch`, default red) → folds crossed in graphite → edge lift; bow: loops, tails, knot |
+| `cap(c,w,{angle,hook})` | bauble cap: box → fluting lines → shadow hatch → lift → wire hook; returns the hook point for a cord |
+| `heart(c,s)`, `leaf(base,tip)`, `clover(c,s)` | the shared `solid()` treatment; leaf/clover get eraser-lifted veins / stem |
+
+`R.solid(poly,o)` is the general treatment for any closed shape (outline, tone, shadow cross, stump, lift, accent).
+Holly/star shapes are exposed as `hollyShape`, `starShape`, `heartShape`, `leafShape` for clipping or placement.
+Known weak spots: the bauble cap is plain; the bow's loops are simple teardrops; very small pieces (<30 units) lose their hatching.

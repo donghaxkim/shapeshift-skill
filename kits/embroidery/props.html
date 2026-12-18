@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Embroidery kit: occasion pieces</title>
+<style>html,body{margin:0;height:100%;background:#e8e1d2;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style></head><body>
+<canvas id="c" role="img" aria-label="Embroidered occasion pieces on linen: fir bough and tree, holly and berries, stars, snow, cord, ribbon, bow, bauble, heart, leaf and clover."></canvas>
+<script src="embroidery.js"></script><script src="embroidery-props.js"></script>
+<script>
+const C=document.getElementById('c');
+const E=Embroidery(C,{fabric:'#e6dfcf',ground:'#e6dfcf',thread:2.2,metal:'#c9a24a'});
+const P=E.props;E.begin();
+const pieces=[ // group names, in the order the sweep sews them
+ ['fir',()=>P.fir(u=>[28+u*300,92-Math.sin(u*Math.PI)*14+u*10],{group:'fir',snow:true})],
+ ['tree',()=>P.firTree(410,178,140,{group:'tree'})],
+ ['holly',()=>P.holly(78,262,{group:'holly',size:48})],
+ ['star5',()=>P.star(185,240,32,{group:'star5'})],
+ ['star8',()=>P.star(270,240,30,{group:'star8',points:8,inner:.45})],
+ ['rays',()=>P.star(350,240,26,{group:'rays',type:'rays'})],
+ ['flake',()=>P.snowflake(438,240,24,{group:'flake'})],
+ ['hang',()=>P.hanger([62,296],[62,330],{group:'hang'})],
+ ['bauble',()=>P.bauble(62,358,24,{group:'bauble'})],
+ ['ribbon',()=>P.ribbon(u=>[118+u*150,318+Math.sin(u*6.28)*6],12,{group:'ribbon'})],
+ ['bow',()=>P.bow(195,372,52,{group:'bow'})],
+ ['cord',()=>P.cord(u=>[280+u*70,320+Math.sin(u*Math.PI)*30],{group:'cord'})],
+ ['snow',()=>P.snow({x:370,y:300,w:115,h:80,n:16},{group:'snow'})],
+ ['heart',()=>P.heart(70,448,48,{group:'heart'})],
+ ['leaf',()=>P.leaf(140,480,-1.0,64,{group:'leaf'})],
+ ['clover',()=>P.clover(245,440,58,{group:'clover'})],
+ ['drift',()=>P.drift(u=>[330+u*160,468-Math.sin(u*Math.PI*2.3)*5-u*4],492,{group:'drift'})],
+];
+pieces.forEach(([g,f])=>f());
+const T=9,cl=x=>x<0?0:x>1?1:x;
+function draw(t){t=((t%T)+T)%T;const groups={};pieces.forEach(([g],i)=>groups[g]=cl((t-.2-i*.3)/1.1)*(1-cl((t-8.3)/.5)));
+  E.sew(t,{groups,needle:true,needleLen:44});}
+let now=T-0.8;window.__setT=t=>{now=t;draw(t)};
+E.resize(1080);
+const still=/[?&]still/.test(location.search);
+if(still)draw(7.9);else{let s=null;requestAnimationFrame(function f(n){if(s===null)s=n;draw((n-s)/1000);requestAnimationFrame(f)})}
+</script></body></html>

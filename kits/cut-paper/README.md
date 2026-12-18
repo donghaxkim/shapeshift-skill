@@ -43,3 +43,33 @@ No third-party code. Refs: `refs/SOURCES.md` (Met Open Access, CC0).
 - **thick (≥ 40, Whop, Vercel)**: full lace with sawtooth row, scaled by stroke width.
 Colours: card = `L.background` (or brand ground), top sheet = `L.color` (pure white made paper-white), accent under-sheet = darker ground for a light mark (Exa), gold-tinted mark on a dark ground (Whop), lightened mark otherwise.
 Struggles: dark grounds hide the cast shadows (Whop reads by its rims, less by depth); thin logos get no lace, only layering; lace bands on tight curves/corners leave sparse spots; the lace is generic (leaf/drop/crescent families), not motif-specific to an occasion.
+
+## Relief (folds and scores), added for the occasion pieces
+Each sheet now has a hidden **relief map** as well as its colour. Only `K.light` reads it, scaled by `k`, so k=0 stays the flat original and the silhouettes don't change. Folded paper is flat facets, so the tones are flat per facet, not airbrushed.
+- `K.tone(shape,v)` sets a facet's tone (−1 turned away from the lamp, +1 turned to it). `K.lit(nx,ny,tilt)` gives the tone of a facet tilted towards (nx,ny).
+- `K.foldPoly(pts,a,b,{valley,tilt})` folds a piece along a→b. `K.crease(p,q)` adds a score lip. `K.pleat(p,q,{width})` adds a gathered fold that dies out.
+- `K.ridge(F,{tilt,width,valley})` folds **any** shape (logo included) along its medial line. Strokes become centre-scored strips and dots become shallow cones.
+- `K.overShade(shape)` adds the shade a piece casts on paper of the same sheet that was laid before it.
+- `K.light(t,{shadow, relief})` sets the cast-shadow density (use about 1.4 on dark grounds) and the relief strength (default .42).
+
+## Occasion pieces (`cutpaper-props.js` → `K.props`)
+Load it after `cutpaper.js`. Every `CutPaper()` then has `K.props`. Pieces go on the current `K.layer(i)`. Every piece is **cut** (knife edges), **folded/scored** (relief) and **laid** (overlap shade). There are no strokes or gradients.
+
+Common options: `seed`, `colour/colour2/light` (default palette `K.props.pal`), `tilt`, `shade`, and `progress` 0..1.
+
+**How they draw on:** the pieces are laid one at a time, in the order a hand would lay them. The newest piece sits a hair off and turned, then settles. Rebuild the layer on twos as progress steps.
+
+| piece | API | how it's made / draws on |
+|---|---|---|
+| fir bough | `fir(path,{size,spacing,length})` | A stem strip grows along the path. Fringed needle shoots, each folded on its axis, are laid alternately left and right in two greens. |
+| fir tree | `tree(cx,cy,size,{tiers,star})` | Trunk first, then tiers from the bottom up. Each tier is a fringe-bottomed triangle folded down its centre and shades the tier below. The star goes last. |
+| holly | `hollyLeaf(c,len,ang)`, `holly(cx,cy,s,{leaves,berries})` | A real 3-spike outline, folded on the midrib, with a scored vein and side veins. The leaves are laid, then the berries. |
+| berries | `berries(c,r,n)` | Punched circles in a cluster. Each gets a small pale punched dot glued on as its highlight. |
+| star | `star(cx,cy,r,{points:5\|8, rayed})` | A folded star: mountain ridges run to the tips, with valleys between, so each arm has a lit facet and a shaded one. `rayed` makes a sunburst. |
+| snow | `flake(cx,cy,r)`, `snow(box,{flakes,fall,avoid})`, `drift(x0,x1,y)`, `dot`, `disc` | Punched dots and cut six-arm flakes (arms scored) in a hand half-drop. `fall` scrolls them. The drift is a scalloped cut strip with its lip turned up. |
+| cord / ribbon / bow | `cord(a,b,{sag})`, `ribbon(path,{w,from:'mid',turn,pleats})`, `bow(cx,cy,s)` | The cord is a twisted strip (alternating facets with diagonal creases) that draws on from the hook. The ribbon is centre-folded, its ends turn down over an edge, and it gathers into pleats at pinch points. It unrolls from one end or from the middle. The bow is two ridged loops, notched tails and a pleated knot, laid as tails, loops, then knot. |
+| bauble | `bauble(x,y,r)` → hook point | A crimped cap (alternating facets) and a ring hook. |
+| heart, leaf, clover | `heart(cx,cy,s)`, `leaf(c,len,ang)`, `clover(cx,cy,s)` | A folded-and-cut heart (centre crease), a leaf with a midrib fold and scored veins, and a clover made of three folded hearts plus a stem. |
+
+`props.html` shows all the pieces on one sheet, laid on in sequence (`__setT`, `?still`, 6 s loop). `props.png` is the finished sheet.
+Known limits: the pieces in one sheet share one height (overlap shade fakes the stacking). The snow `fall` is a scroll, not a tumble. Flakes are small at thumbnail size.

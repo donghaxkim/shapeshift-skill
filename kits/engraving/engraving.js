@@ -7,7 +7,8 @@
 //              a faint wiped film of plate tone, the plate's bevel embossed into the sheet, laid paper.
 // Units: a 500×500 drawing space, whatever the canvas size. Everything is a pure function of its arguments (seeded).
 //
-// const E = Engraving(canvas, {paper:'#efe6d2', inks:{key:'#1d1a17', a:'#2f5a45'}, plate:[26,26,474,474]});
+// const E = Engraving(canvas, {paper:'#efe6d2', inks:{key:'#1d1a17', a:'#2f5a45', b:'#9b2a2a'}, plate:[26,26,474,474]});
+// three inks: key, a (second ink: green ground/fir), b (third ink: red cord/berries); any colours
 // E.begin()                         blank plate (call each frame, then engrave, then print)
 // E.burin(pts, w, ink)              one burin line along a polyline; w = half-width number or (u)=>half-width; lozenge ends
 // E.engrave(fam, o)                 a family of lines: fam(s,u)→[x,y], s = which line 0..1, u = along it 0..1.
@@ -30,28 +31,28 @@
 const cl=x=>x<0?0:x>1?1:x, mix=(a,b,k)=>a+(b-a)*k, ss=x=>{x=cl(x);return x*x*(3-2*x)};
 const hash=i=>{const x=Math.sin(i*127.1+3.7)*43758.5;return x-Math.floor(x)};
 const hex=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255)};
-// inks are channels of the offscreen plate drawing, composited additively
-const CODE={key:'#ff0000',a:'#00ff00'};
+// inks are channels of the offscreen plate drawing, composited additively: key = red, a = green, b = blue
+const CODE={key:'#ff0000',a:'#00ff00',b:'#0000ff'};
 
 const VS='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0,1);}';
 const FS=`precision highp float;varying vec2 u;uniform sampler2D m;uniform float k,s,tone,wipe,res;
-uniform vec3 P,K,A,FP,FK;uniform vec4 pl;
+uniform vec3 P,K,A,B,FP,FK;uniform vec4 pl;
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return v(p)*.5+v(p*2.03+7.1)*.28+v(p*4.11+3.3)*.14+v(p*8.3+1.7)*.08;}
-vec2 tx(vec2 q){return texture2D(m,q).rg;}
+vec3 tx(vec2 q){return texture2D(m,q).rgb;}
 float box(vec2 q,vec4 r,float rad){vec2 c=(r.xy+r.zw)*.5,e=(r.zw-r.xy)*.5-rad;vec2 d=abs(q-c)-e;return length(max(d,0.))+min(max(d.x,d.y),0.)-rad;}
 void main(){vec2 q=u*500.;
  // tiny wander of the sheet against the plate (damp paper), then ink spread into the fibres
  vec2 w=(vec2(fb(q*.9+s),fb(q*.9+19.+s))-.5)*.22*k/500.;vec2 uv=u+w;
- vec2 c0=tx(uv);vec2 sp=vec2(0.);float R1=.55/500.,R2=1.25/500.;vec2 sb=vec2(0.);
+ vec3 c0=tx(uv);vec3 sp=vec3(0.);float R1=.55/500.,R2=1.25/500.;vec3 sb=vec3(0.);
  for(int i=0;i<8;i++){float a=float(i)*.785+.3;vec2 o=vec2(cos(a),sin(a));sp+=tx(uv+o*R1);sb+=tx(uv+o*R2);}sp/=8.;sb/=8.;
  float fn=fb(q*2.7+s*3.),ff=v(q*6.5+s*5.);
- vec2 base=mix(c0,c0*.55+sp*.45,k);
- vec2 cov=smoothstep(.5-.25,.5+.25,base+(fn-.5)*.32*k+(ff-.5)*.16*k);cov=mix(c0,cov,k);
+ vec3 base=mix(c0,c0*.55+sp*.45,k);
+ vec3 cov=smoothstep(.5-.25,.5+.25,base+(fn-.5)*.32*k+(ff-.5)*.16*k);cov=mix(c0,cov,k);
  // thin lines hold less ink; wide lines and dense areas print full and slightly glossy-dark
- vec2 dens=mix(vec2(1.),.66+.34*smoothstep(.12,.7,sb)+(fn-.5)*.12,k);
+ vec3 dens=mix(vec3(1.),.66+.34*smoothstep(.12,.7,sb)+(fn-.5)*.12,k);
  // paper: cream, laid lines and chain lines, fibre, a few inclusions
  float laid=sin(q.y*6.2832/1.05+fb(q*vec2(.05,.4))*2.)*.5+.5,chain=exp(-pow(mod(q.x+fb(q*.03)*6.,38.)-19.,2.)*.08);
  float fib=fb(q*vec2(.7,.18)+40.)*.6+fb(q*vec2(.16,.8)+9.)*.4,spk=smoothstep(.93,.99,v(q*.9+77.))*smoothstep(.55,.8,fb(q*.04+3.));
@@ -75,6 +76,9 @@ void main(){vec2 q=u*500.;
  // an ink lighter than the paper (white on a brand colour) is opaque: it covers, it doesn't multiply
  float lp=lum(mix(FP,P,k));
  if(lum(A)>lp)c=mix(c,ac,cov.g*dens.g*.92);else c*=mix(vec3(1.),ac,cov.g*dens.g);
+ // third ink (b: a red for cords, berries, hearts), printed the same way
+ vec3 bc=B*(1.+(fn-.5)*.1*k);
+ if(lum(B)>lp)c=mix(c,bc,cov.b*dens.b*.92);else c*=mix(vec3(1.),bc,cov.b*dens.b);
  if(lum(kc)>lp)c=mix(c,kc,cov.r*mix(1.,dens.r*.96,k));
  else{c=mix(c,c*kc*1.4+kc*.3,cov.r*dens.r);c=mix(c,kc,cov.r*dens.r*.55);}
  gl_FragColor=vec4(c,1);}`;
@@ -84,7 +88,7 @@ window.Engraving=function(canvas,opts={}){
   const gl=canvas.getContext('webgl',{preserveDrawingBuffer:true,antialias:false});
   const cfg=Object.assign({paper:'#efe6d2',plate:[26,26,474,474],plateTone:1,jitterFps:6},opts);
   cfg.flat=Object.assign({paper:'#ffffff',key:'#000000'},opts.flat||{});
-  cfg.inks=Object.assign({key:'#1d1a17',a:'#2f5a45'},opts.inks||{});
+  cfg.inks=Object.assign({key:'#1d1a17',a:'#2f5a45',b:'#9b2a2a'},opts.inks||{});
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
   const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -195,8 +199,10 @@ window.Engraving=function(canvas,opts={}){
       else{const n=Math.max(2,Math.floor(r.length*sw));E.burin(r.slice(0,n),w,i,2)}})};
   E.print=(t,o={})=>{const k=o.k??1;gl.viewport(0,0,canvas.width,canvas.height);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,M);
     gl.uniform1f(un('k'),k);gl.uniform1f(un('s'),Math.floor(t*(o.jitterFps??cfg.jitterFps))%3*.37);gl.uniform1f(un('tone'),cfg.plateTone*(o.tone??1));gl.uniform1f(un('wipe'),o.wipe??0);
-    gl.uniform3fv(un('P'),hex(cfg.paper));gl.uniform3fv(un('K'),hex(cfg.inks.key));gl.uniform3fv(un('A'),hex(cfg.inks.a));gl.uniform3fv(un('FP'),hex(cfg.flat.paper));gl.uniform3fv(un('FK'),hex(cfg.flat.key));gl.uniform4fv(un('pl'),cfg.plate);
+    gl.uniform3fv(un('P'),hex(cfg.paper));gl.uniform3fv(un('K'),hex(cfg.inks.key));gl.uniform3fv(un('A'),hex(cfg.inks.a));gl.uniform3fv(un('B'),hex(cfg.inks.b));gl.uniform3fv(un('FP'),hex(cfg.flat.paper));gl.uniform3fv(un('FK'),hex(cfg.flat.key));gl.uniform4fv(un('pl'),cfg.plate);
     gl.drawArrays(gl.TRIANGLES,0,3)};
+  // occasion pieces (engraving-props.js, if loaded): E.props.fir(...), E.props.holly(...), ...
+  if(window.Engraving.props)E.props=window.Engraving.props(E);
   return E};
 
 // Engraving.form(L, {res, outer}) — the distance field of any logo, for form-following line work.

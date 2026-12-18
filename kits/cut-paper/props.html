@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Cut paper kit · occasion pieces</title>
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
+<canvas id="c" role="img" aria-label="Sheet of cut paper Christmas pieces: fir bough, layered fir tree, holly, stars, snowflakes, cord and bauble cap, ribbon and bow, heart, leaf, clover, snow drift"></canvas>
+<script src="cutpaper.js"></script><script src="cutpaper-props.js"></script>
+<script>
+// All occasion pieces on one sheet. Each piece is cut, folded and laid on in turn (12 fps, the newest one settling).
+const T=6,C=document.getElementById('c'),K=CutPaper(C,{card:'#efe9df'}),P=K.props,pal=P.pal;
+const cl=x=>x<0?0:x>1?1:x;
+const items=[ // [layer, start, dur, fn(progress)]
+ [1,.2,1.2,p=>P.fir([[28,120],[70,96],[120,86],[172,92]],{seed:3,progress:p})],
+ [1,.4,1.2,p=>P.tree(250,92,86,{seed:2,progress:p,star:1})],
+ [1,.6,1.0,p=>P.holly(400,104,46,{seed:5,progress:p})],
+ [2,1.0,.5,p=>P.star(80,220,34,{points:5,seed:1,progress:p})],
+ [2,1.15,.5,p=>P.star(180,220,32,{points:8,seed:2,progress:p,colour:'#e2b85a'})],
+ [2,1.3,.5,p=>P.star(282,220,34,{points:16,rayed:1,seed:3,progress:p,colour:'#d6a548'})],
+ [1,1.4,.9,p=>{P.flake(378,205,20,{seed:4,progress:p});if(p>.5)P.flake(440,236,14,{seed:9})}],
+ [1,1.8,.8,p=>{P.cord([60,282],[60,318],{sag:0,progress:p,w:1.8,colour:'#c8963c'});if(p>.6){P.disc(60,348,26)}}],
+ [2,2.2,.5,p=>P.bauble(60,322.5,26,{progress:p})],
+ [1,2.0,.9,p=>P.ribbon([[120,340],[310,340]],{w:16,progress:p,from:'mid',turn:6,pleats:[[215,340]],colour:pal.red})],
+ [2,2.6,.8,p=>P.bow(215,338,62,{progress:p,colour:'#c9313a'})],
+ [1,2.4,.5,p=>P.heart(405,330,58,{progress:p})],
+ [1,3.0,.5,p=>P.leaf([40,450],62,-.55,{seed:6,progress:p})],
+ [1,3.2,.8,p=>P.clover(170,418,58,{seed:7,progress:p})],
+ [1,3.4,.6,p=>P.berries([262,428],7,5,{seed:3,progress:p})],
+ [0,3.45,.3,p=>{if(p>0){K.sheet([[292,372],[488,372],[488,488],[292,488]],'#23324a',{step:10,dev:.3,seed:5});K.tone([[292,372],[488,372],[488,488],[292,488]],0)}}],
+ [1,3.5,1.0,p=>{P.drift(292,488,440,{bottom:488,seed:2,progress:p>.2?1:0});P.snow([300,382,480,422],{spacing:22,seed:4,flakes:.3,flakeSize:6,progress:cl(p*1.3-.3)})}],
+];
+let key='';
+function draw(t){t=((t%T)+T)%T;const tf=Math.floor(t*12)/12,ps=items.map(([l,s,d])=>Math.round(cl((tf-s)/d)*24)/24*(1-cl((tf-5.4)/.4)));
+  const kk=ps.join(',');if(kk!==key){key=kk;K.begin();for(let L=0;L<3;L++){K.layer(L);items.forEach((it,i)=>{if(it[0]===L&&ps[i]>0)it[3](ps[i])})}}
+  K.light(t,{k:1,h:[1,3,6,8]})}
+let now=0;window.__setT=t=>{now=t;draw(t)};window.__T=T;
+function size(){K.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));key='';draw(now)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0;requestAnimationFrame(function fr(n){t0??=n;draw((n-t0)/1000);requestAnimationFrame(fr)})}
+</script></html>

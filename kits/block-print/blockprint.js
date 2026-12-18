@@ -13,6 +13,8 @@
 // BP.rod(p,q,r,id,opts)      a cylinder (stalk, straw, branch) with highlight and shading cuts
 // BP.bough(pts,opts)         a fir bough: spine + paired needles, each needle one cut
 // BP.line(pts,w,ink)         a smooth inked line with a dark keyline under it (cord, ribbon)
+// opts.flatGround: true → at k=0 the paper shows cfg.paper (the brand ground) instead of pure white; a colour string
+//                            → that colour at k=0 (e.g. the brand background), easing into the paper as k rises.
 // BP.press(t,{k,jitterFps}) print. k = 0 shows the clean digital separations, 1 = full print (animate it to
 //                            go from the original flat logo into print and back).
 (function(){
@@ -23,7 +25,8 @@ const hex=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');
 const CODE={paper:'#000',key:'#f00',a:'#0f0',b:'#00f',c:'#0ff'};
 
 const VS='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0,1);}';
-const FS=`precision highp float;varying vec2 u;uniform sampler2D m;uniform float k,s,reg,grainAmt;
+const FS=`precision highp float;varying vec2 u;uniform sampler2D m;uniform float k,s,reg,grainAmt,fg;
+uniform vec3 FG;
 uniform vec3 P,K,A,B,Cc;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float v(vec2 p){p=mat2(.8,.6,-.6,.8)*p;vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -36,7 +39,7 @@ void main(){vec2 q=u*500.;vec2 w=vec2(fb(q*.22+s*17.),fb(q*.22+40.+s*11.))-.5;ve
  float rough=(fb(q*1.7)-.5)*.34*k;vec4 a=smoothstep(.5-.16,.5+.16,I+rough*step(.02,I));a=mix(I,a,k);
  float grain=fb(q*2.6+3.),fleck=smoothstep(.80,.88,v(mat2(.83,.56,-.56,.83)*q*1.25+11.))*smoothstep(.5,.72,fb(mat2(.6,.8,-.8,.6)*q*.045+2.)),roll=fb(q*vec2(.035,.012)+5.);
  a.r*=1.-k*(fleck*.75*grainAmt);a.gba*=1.-k*(smoothstep(.6,.8,grain)*.3*grainAmt);
- float fib=fb(q*vec2(.9,.14))*.5+fb(q*vec2(.12,1.1)+30.)*.5;vec3 paper=mix(vec3(1),P-(fib-.5)*.05-(h(q*3.)-.5)*.018,k);
+ float fib=fb(q*vec2(.9,.14))*.5+fb(q*vec2(.12,1.1)+30.)*.5;vec3 paper=mix(mix(vec3(1),FG,fg),P-(fib-.5)*.05-(h(q*3.)-.5)*.018,k);
  vec3 c=paper;c*=mix(vec3(1),A,a.g);c*=mix(vec3(1),Cc,a.a);c*=mix(vec3(1),B,a.b);
  vec3 blk=K+k*((roll-.5)*.045+(grain-.5)*.03);c=mix(c,blk,a.r);
  float e=(inks(u+d+vec2(1.1)/500.).r-inks(u+d-vec2(1.1)/500.).r)*k;c+=e*.045*(1.-a.r)+max(0.,-e)*.05*a.r;gl_FragColor=vec4(c,1);}`;
@@ -193,7 +196,7 @@ window.BlockPrint=function(canvas,opts={}){
   // print the separations onto paper
   BP.press=(t,o={})=>{const k=o.k??1;gl.viewport(0,0,canvas.width,canvas.height);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,M);
     gl.uniform1f(un('k'),k);gl.uniform1f(un('s'),Math.floor(t*(o.jitterFps??cfg.jitterFps))%4);gl.uniform1f(un('reg'),cfg.registration);gl.uniform1f(un('grainAmt'),cfg.grain);
-    gl.uniform3fv(un('P'),hex(cfg.paper));gl.uniform3fv(un('K'),hex(cfg.inks.key));gl.uniform3fv(un('A'),hex(cfg.inks.a));gl.uniform3fv(un('B'),hex(cfg.inks.b));gl.uniform3fv(un('Cc'),hex(cfg.inks.c));
+    const fgc=cfg.flatGround;gl.uniform1f(un('fg'),fgc?1:0);gl.uniform3fv(un('FG'),hex(typeof fgc==='string'?fgc:cfg.paper));gl.uniform3fv(un('P'),hex(cfg.paper));gl.uniform3fv(un('K'),hex(cfg.inks.key));gl.uniform3fv(un('A'),hex(cfg.inks.a));gl.uniform3fv(un('B'),hex(cfg.inks.b));gl.uniform3fv(un('Cc'),hex(cfg.inks.c));
     gl.drawArrays(gl.TRIANGLES,0,3)};
   BP.hash=hash;
   return BP};

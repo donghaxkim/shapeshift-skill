@@ -20,4 +20,6 @@ This writes `logo.js` (`window.LOGO`): the mark's parts and holes in the kits' 5
 | cut-paper (layers, jianzhi, backlit) | `CutPaper` | improved after second pass, still a little "studio render"; open on the brand ground (the flat frame is white) | Lunar New Year, Halloween, Christmas, Valentine's, Easter |
 | engraving (banknote line work) | `Engraving` | strong on the triangle and on thin marks (Mercury); on thick or light marks it reads like layered outlines | New Year, Thanksgiving, Christmas, St Patrick's; fintech |
 
-Read a kit's README (including its "Any logo" section) before using it; draw the occasion idea with its marks. Always put the finished hero beside real references before animating.
+**Occasion pieces:** every kit has `<kit>-props.js` (fir bough and tree, holly and berries, stars, snow and drift, cord, ribbon, bow, bauble cap and hook, heart, leaf, clover), drawn with the kit's own marks and with a `progress` draw-on. Use these for every added piece; never draw a generic vector prop. Make them big and bold enough that their marks (cuts, stitches, dots, strokes) still show at thumbnail size, or they read as clip-art when small.
+
+Read a kit's README (including its "Any logo" and "Occasion pieces" sections) before using it; draw the occasion idea with its marks. Always put the finished hero beside real references before animating.

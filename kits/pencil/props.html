@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pencil kit: occasion pieces</title>
+<style>html,body{margin:0;height:100%;background:#eee;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style></head>
+<body><canvas id="c" role="img" aria-label="Pencil kit occasion pieces: holly, berries, fir, stars, snow, cord, ribbon, bow, bauble cap, heart, leaf, clover"></canvas>
+<script src="pencil.js"></script><script src="pencil-props.js"></script><script>
+const T=4.6,C=document.getElementById('c'),K=Pencil(C,{paper:'#f7f5f0',graphite:'#1d1d20',accent:'#c4232c'}),R=K.props,g=K.g;
+const cl=x=>x<0?0:x>1?1:x;
+// 4×4 cells of 125 units; each piece draws on in turn (progress sweep), all finished by 3.4 s
+const cells=[
+ ['holly leaf',(c,p)=>R.hollyLeaf([c[0]-42,c[1]+30],[c[0]+42,c[1]-28],{progress:p,seed:1})],
+ ['berries',(c,p)=>R.berries([[c[0]-9,c[1]+6,12],[c[0]+12,c[1]+2,11],[c[0],c[1]-15,10.5]],{progress:p,seed:2})],
+ ['holly sprig',(c,p)=>R.holly([c[0],c[1]+18],{progress:p,seed:3,leaves:[[-2.5,62],[-.6,62],[-1.55,50]],berries:[[-2,-2,7.5],[8,-9,7],[-6,-13,6.5]]})],
+ ['fir bough',(c,p)=>R.fir([[c[0]-48,c[1]+30],[c[0]-5,c[1]+2],[c[0]+48,c[1]-28]],{progress:p,seed:4,needle:15})],
+ ['fir tree',(c,p)=>R.firTree([c[0],c[1]+48],96,{progress:p,seed:5})],
+ ['5-point star',(c,p)=>R.star(c,44,{progress:p,seed:6,ch:'c'})],
+ ['8-point star',(c,p)=>R.star(c,44,{progress:p,seed:7,points:8,angle:-Math.PI/2})],
+ ['rayed star',(c,p)=>R.star(c,48,{progress:p,seed:8,rayed:true})],
+ ['snow (drawn) + drift',(c,p)=>{R.snow([c[0]-52,c[1]-52,c[0]+52,c[1]+18],{progress:p,seed:9,n:16,size:4,t:now});R.drift([[c[0]-58,c[1]+28],[c[0]-20,c[1]+18],[c[0]+15,c[1]+26],[c[0]+58,c[1]+16]],{progress:p,seed:9})}],
+ ['snow (eraser lifts)',(c,p)=>{const sq=[[c[0]-50,c[1]-50],[c[0]+50,c[1]-50],[c[0]+50,c[1]+50],[c[0]-50,c[1]+50]];K.hatch(sq,{angle:-.9,spacing:2,grade:'2B',p:.7,grow:cl(p*2.5),id:901});K.smudge(sq,{p:.3*cl(p*2.5-1),blur:4,id:902});
+   if(p>.45)R.snow([c[0]-46,c[1]-46,c[0]+46,c[1]+46],{mode:'lift',progress:(p-.45)/.55,seed:10,n:26,size:3.4,t:now})}],
+ ['cord + bauble cap',(c,p)=>{const top=R.cap([c[0],c[1]+30],30,{progress:cl(p*1.6),seed:11});R.cord([c[0]-30,c[1]-52],top,{progress:cl(p*1.6-.5),seed:11,sag:.08})}],
+ ['ribbon band',(c,p)=>R.ribbon([[c[0]-55,c[1]+10],[c[0]-15,c[1]-14],[c[0]+20,c[1]+12],[c[0]+55,c[1]-12]],{progress:p,seed:12,w:16,folds:[.33,.66]})],
+ ['bow',(c,p)=>R.bow([c[0],c[1]-10],46,{progress:p,seed:13})],
+ ['heart',(c,p)=>R.heart(c,42,{progress:p,seed:14,ch:'c'})],
+ ['leaf',(c,p)=>R.leaf([c[0]-40,c[1]+36],[c[0]+40,c[1]-36],{progress:p,seed:15})],
+ ['clover',(c,p)=>R.clover([c[0],c[1]-6],52,{progress:p,seed:16})]];
+let now=0,last=-1;
+function draw(t,force){t=Math.min(T,Math.max(0,t));t=Math.floor(t*12+1e-6)/12;if(t===last&&!force)return;last=t;K.begin(t);
+  cells.forEach(([name,f],i)=>{const c=[62.5+(i%4)*125,58+Math.floor(i/4)*125],p=cl((t-.1-i*.12)/1.4);f(c,p);
+    g.save();g.fillStyle='rgb(120,0,0)';g.font='7px ui-monospace,monospace';g.textAlign='center';g.fillText(name,c[0],c[1]+62);g.restore()});
+  K.process(t,{k:1})}
+window.__setT=t=>{now=t;draw(t,true)};
+function size(){K.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now,true)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0=null;requestAnimationFrame(function f(n){t0??=n;now=((n-t0)/1000)%(T+1.2);draw(now);requestAnimationFrame(f)})}
+</script></body></html>

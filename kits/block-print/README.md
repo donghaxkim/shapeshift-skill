@@ -11,6 +11,7 @@ Fits winter / Christmas / New Year / Lunar New Year (folk-print tradition), Than
 - `BP.edge(shape,{inset,width})` white keyline just inside every edge. `BP.halo(shape,d)` a clear channel around a form.
 - `BP.rod`, `BP.bough`, `BP.line`, `BP.block(rect)` (hand-cut block outline), `BP.fill(shape,ink)`.
 - `BP.press(t,{k})`: k=0 clean flat separations (the original logo, exact colours), k=1 full print.
+- `flatGround` option (`BlockPrint(canvas,{flatGround:true})` or a colour): at k=0 the frame shows the paper / brand ground colour instead of pure white, so a logo on #f4f4f5 opens on #f4f4f5. Default off (old behaviour).
 - Shapes everywhere: a `Logo`, a Path2D (evenodd), one ring `[[x,y]..]`, or a list of rings.
 
 ## Motion
@@ -35,4 +36,19 @@ Colours: `L.color` → key ink (dark) or ink b (coloured); `L.background` → bl
 Still struggles: very fine detail under ~4 units gets eaten by the press roughness; reverse mode's far ground is an even dash field (reads as pattern); the thin-mode ground block is a square only (no circle/organic block); a dark brand ground (Mercury #171721 / Whop #141212) is not a built-in mode yet (pass inks by hand).
 Field/iso-line code is original (Felzenszwalb EDT + marching squares written here).
 
-Files: `blockprint.js`, `demo-vercel.html`, `demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html` wrappers, `test-*.png`, `tests.png`, `hero.png`, `winter-block-reference.html`.
+## Occasion pieces (`blockprint-props.js`)
+Load after `blockprint.js`; every instance gets `BP.props`. All pieces are carved and printed with the kit's own marks: hand-cut outlines (wandering edge + chips), a key rim under the ink, gouge cuts for modelling and highlights, then the press roughens and misregisters them like the logo. No smooth fills, no gradients.
+```js
+const P=BP.props;            // every call: {seed, progress 0..1, ink:'key'|'a'|'b'|'c'|'paper'}
+P.fir(pts,{len,width,shoots}); P.firTree(cx,baseY,h,{tiers,trunk});
+P.hollyLeaf(cx,cy,ang,len); P.berries([[x,y]..],r); P.holly(cx,cy,{size,leaves:[angles],berries});
+P.star(cx,cy,r,{points:5|8,inner}); P.rayStar(cx,cy,r,{rays});
+P.snow([x0,y0,x1,y1],{count,size,clip:(x,y)=>bool}); P.drift(x0,x1,y,{depth,amp,shade});
+P.cord(a,b,{w,sag}); P.ribbon(pts,{w}); P.bow(cx,cy,size); const {hook}=P.cap(cx,cy,w);
+P.heart(cx,cy,size); P.leaf(cx,cy,ang,len); P.clover(cx,cy,size,{leaves:3|4});  P.quad(a,ctrl,b,n) → points
+```
+How they draw on (`progress`): the piece is **inked** first (a roller wipe across it, ~0–0.5), then the **gouge cuts go in** one after another (~0.35–1), each cut pushing in over its own moment. Boughs and cords instead grow along their path from the first point; berries are stamped (rim, ink, then the highlight crescent is cut); snow flakes are cut out one by one (paper shows through whatever is inked under them); the snow line clears the ground to paper left→right, then its shade cuts go in.
+Details: holly = real spined outline, gouged midrib + veins, key shade cuts on one half; cord = keylined band with diagonal paper twist cuts (reads as rope at thumbnail, give it `w`≥3); fir tree = rough serrated tiers, white chevron cuts on the lit side, key cuts on the shade side; stars = ridge cut down each ray plus shade cuts on one half (faceted). Geometry is cached per params+seed, so animating progress is cheap; pieces follow the canvas transform (swing them with `g.rotate`).
+Sheet: `props.html` (`window.__setT`, `?still`, each piece draws on in turn), `props.png`. Snow needs an inked ground under it to show (paper flakes on paper are invisible).
+
+Files: `blockprint.js`, `blockprint-props.js`, `props.html`, `props.png`, `demo-vercel.html`, `demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html` wrappers, `test-*.png`, `tests.png`, `hero.png`, `winter-block-reference.html`.

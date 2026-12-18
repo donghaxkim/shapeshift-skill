@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Dither kit · occasion pieces</title>
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
+<canvas id="c" role="img" aria-label="Sheet of Christmas occasion pieces drawn as pixel art on a white CRT: fir bough, fir trees, holly, stars, garland of bulbs, ribbon, bow, bauble, heart, leaf, clover, and on a black band ASCII snow, a drift and glowing bulbs"></canvas>
+<script src="dither.js"></script><script src="dither-props.js"></script>
+<script>
+// Occasion-piece sheet: every piece is device pixels on the kit grid (aliased raster + Bayer shade + keylines + glyph cells).
+// Animated: each piece draws on in turn (pixel pieces resolve through a dithered front, glyph pieces build up . : glyph).
+// ?still = finished sheet. window.__setT(t).
+const C=document.getElementById('c');
+const D=Dither(C,{res:270,medium:'crt',curvature:0,mask:0,bloom:.12,fps:12,outside:'#ffffff',scan:.4,palette:{bg:'#ffffff',fg:'#000000',a:'#ff3b30',b:'#29c46a'}});
+const P=D.props,T=7,cl=x=>x<0?0:x>1?1:x;
+const label=(s,x,y,ink='fg')=>{const q=D.res()/500;[...s].forEach((ch,i)=>P.glyph(ch,Math.round(x*q)+i*5,Math.round(y*q),ink,[5,8]))};
+function draw(t){t=Math.floor(t*12)/12;
+  const pr=i=>cl((t-.25-i*.18)/1.1);   // staggered draw-on
+  D.begin('bg');
+  // dark band for snow and lit pieces
+  for(let y=Math.round(392*.54);y<270;y++)for(let x=0;x<270;x++)D.set(x,y,'fg');
+  // row 1: fir bough, fir tree (pixel), fir tree (glyph)
+  P.fir([[28,118],[90,100],[160,92],[222,70]],{progress:pr(0),seed:3});
+  P.firTree(292,128,{h:100,ornaments:6,star:true,progress:pr(1),twinkle:.5});
+  P.firTree(410,128,{h:100,mode:'glyph',progress:pr(2)});
+  label('fir',30,136);label('tree',268,136);label('ascii',386,136);
+  // row 2: holly x2, stars 5 / 8 / rayed
+  P.holly(70,200,{size:50,keyline:'fg',progress:pr(3),seed:4});
+  P.holly(170,202,{size:34,keyline:'fg',leaves:3,progress:pr(4),seed:9});
+  P.star(260,200,{r:24,points:5,progress:pr(5),twinkle:.0});
+  P.star(338,200,{r:24,points:8,progress:pr(6),inner:.55});
+  P.star(424,200,{r:26,points:'rayed',progress:pr(7),twinkle:.4});
+  label('holly',40,240);label('star',244,240);label('8pt',326,240);label('rayed',402,240);
+  // row 3: garland (cord + bulbs), ribbon, bow
+  const cd=P.cord([24,262],[214,262],{sag:26,progress:pr(8)});
+  for(let i=0;i<6;i++){const u=(i+.5)/6,p=cd.at(u);P.bulb(p[0],p[1],{ink:i%2?'a':'b',socket:'fg',size:5,progress:cl(pr(8)*1.6-u),lit:1})}
+  P.ribbon([[236,270],[286,290],[336,276],[384,296]],{w:14,progress:pr(9)});
+  P.bow(440,272,{size:26,progress:pr(10)});
+  label('cord+bulbs',28,312);label('ribbon',262,312);label('bow',428,312);
+  // row 4: bauble (cap + hook), heart, leaf, clover
+  P.bauble(62,358,{r:22,progress:pr(11),band:true});
+  P.heart(160,354,{size:22,progress:pr(12)});
+  P.leaf(214,372,{size:40,keyline:'fg',angle:-Math.PI*.3,progress:pr(13)});
+  P.leaf(318,352,{size:26,clover:3,progress:pr(14)});
+  P.leaf(410,352,{size:26,clover:4,progress:pr(15)});
+  // dark band: ASCII + dithered snow, drift building up, glowing bulbs, glyph fir
+  P.snow(t,{box:[0,392,250,470],n:40,mode:'mix',ink:'bg',loop:T,progress:cl((t-.3)/1.2),seed:5,avoid:(x,y)=>y>Math.round(456*.54)});
+  P.drift({x0:0,x1:250,y:458,depth:16,amp:5,bottom:500,ink:'bg',keyline:'bg',shade:'fg',progress:cl((t-1)/3)});
+  P.drift({x0:250,x1:500,y:476,depth:8,amp:3,bottom:500,mode:'glyph',keyline:'bg',progress:cl((t-1)/3)});
+  const lit=Math.floor(t*4)%3;
+  const c2=P.cord([280,398],[490,398],{sag:10,ink:'b',progress:pr(16)});for(let i=0;i<5;i++){const p=c2.at((i+.5)/5);P.bulb(p[0],p[1],{size:7,ink:i%2?'a':'b',socket:'b',lit:(i%3===lit)?0:1,glow:9,progress:pr(16)})}
+  P.fir([[290,444],[350,440],[410,437],[480,432]],{mode:'glyph',width:1,ink:'b',stem:'bg',progress:pr(17)});
+  label('snow',14,476,'bg');label('drift',440,484,'bg');
+  D.display(t,{k:1});
+}
+let now=T-.01;window.__setT=t=>{now=t;draw(t)};
+function size(){D.resize(Math.min(1400,Math.round(C.clientWidth*Math.min(2,devicePixelRatio||1))));draw(now)}
+size();addEventListener('resize',size);
+if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(((n-t0)/1000)%T);requestAnimationFrame(f)})}
+</script></html>

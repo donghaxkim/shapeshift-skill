@@ -55,7 +55,20 @@ E.begin();E.logo(L,{c:'key'});E.sew(t,{k,progress});</script>
 
 `demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html` wrappers, `test-mercury.png`, `test-exa.png`, `test-whop.png` (1080 holds), `tests.png` (flat above, embroidered below).
 
+## Occasion pieces (`embroidery-props.js`)
+Load after `embroidery.js`; every `Embroidery(canvas,opts)` then has `E.props`. Every piece is real stitches, never a flat fill: needles are fly stitches, leaves fishbone satin, berries and baubles padded satin, snow French knots and seed stitch, cords couched metal thread. Each call returns `{group, from, to}`.
+- `fir(path,{shoots,shootLen,shootDown,len,spacing,angle,snow})`: a bough along a polyline or `u→[x,y]`. Stem-stitch twig, two flat combs of needles (three greens, silver-green underside glints, pale new growth at the tips), side shoots, brown bud knots; `snow:true` heaps French-knot snow on top. `firTree(cx,baseY,h,{star,rows})`: drooping tiers on a satin trunk with a star.
+- `hollyLeaf(x,y,angle,len,{spines})`, `holly(x,y,{size,angle,berries})`, `berries(x,y,{n,r})`: spined leaves in fishbone satin with split-stitch outline and pale vein; padded berries with a seed-stitch highlight and a dark eye knot.
+- `star(x,y,r,{points:5|8,inner,type:'rays'})`: padded satin facets (stitches from the axis to the edge, so the halves of each ray catch the light differently), or straight-stitch rays round a knot.
+- `snow({x,y,w,h,n},{avoid,minGap,r})` (falling, sewn top to bottom), `snowflake(x,y,r)`, `snowOn(path,{clumps})` (snow resting on a line), `drift(crestPath,bottomY)` (white tatami under a knotted crest).
+- `cord(path,{lay,gap,couch})` (laid metal thread that follows curves, tied down by small couching stitches), `hanger(top,bottom,{loopR})` (cord knotted at the object and looped over the branch), `ribbon(path,width)` (satin band, running-stitch edges), `bow(x,y,size)`.
+- `bauble(x,y,r,{c,bandC,capC,cap})` (padded satin ball, stem-stitch bands, highlight stitch and knot, cap), `baubleCap(x,y,w)` (vertical satin cap + stem-stitch hook).
+- Other occasions: `heart(x,y,size)` (two padded satin halves), `leaf(x,y,angle,len)` (fishbone), `clover(x,y,size)` (three heart leaflets + stem).
+Colours: `opts.c` or a palette key (`fir`, `fir2`, `firdk`, `tip`, `silver`, `bark`, `holly`, `holly2`, `vein`, `red`, `redhi`, `redsh`, `gold`, `star`, `couch`, `snow`, `snow2`, `ribbon`, `clover`, `clover2`); a thread of that name in `opts.threads` overrides the kit default. Pass `seed` to vary.
+
+**How they draw on.** Each piece is queued in real sewing order (twig before needles, base to tip; pad, fill, outline, vein; snow top to bottom). Either sew everything in queue order with `E.sew(t,{count})` (`E.props.count(handle,p)` gives the count for a piece at progress p), or give each piece a group (`{group:'fir'}`, default = its own name; nested parts inherit it) and call `E.sew(t,{groups:{fir:p1,snow:p2}})`, so each piece is sewn (or unpicked, running p back to 0) on its own clock with the needle riding the active stitch. `E.group(name)` tags any other stitches, e.g. the logo. New in core: `groups`, `needleLen`, `needleAng`. `props.html` (sweep, `?still`, `window.__setT`) and `props.png`.
+
 ## Files
-`embroidery.js` (module) · `demo-vercel.html` (6 s loop, `?still`, `window.__setT`) · `marks.html`/`marks.png` (every mark once: satin heart, shamrock, zari gold border and stem, running/split, French knots, cross-stitch) · `hero.png` (t=3.8) · `sheet.png` · `compare.png` (hero beside Met/AIC pieces) · `refs/` + `refs/SOURCES.md`.
+`embroidery.js` (module) · `embroidery-props.js` + `props.html`/`props.png` (occasion pieces) · `demo-vercel.html` (6 s loop, `?still`, `window.__setT`) · `marks.html`/`marks.png` (every mark once: satin heart, shamrock, zari gold border and stem, running/split, French knots, cross-stitch) · `hero.png` (t=3.8) · `sheet.png` · `compare.png` (hero beside Met/AIC pieces) · `refs/` + `refs/SOURCES.md`.
 
 No third-party code. Ink/Stitch was not used (GPL). pyembroidery (MIT) was not needed. The stitch layouts are original.
