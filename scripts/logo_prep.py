@@ -19,7 +19,7 @@ ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('out')
 ap.add_argument('--size', type=float, default=500); ap.add_argument('--fill', type=float, default=.62)
 ap.add_argument('--keep-bg', action='store_true'); a = ap.parse_args()
 import os; os.makedirs(a.out, exist_ok=True)
-R = 2000
+R = 4000
 bg = None; col = None
 if a.src.lower().endswith('.svg'):
     import cairosvg
@@ -43,19 +43,30 @@ else:
         g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); corner = np.median(np.r_[g[0], g[-1], g[:, 0], g[:, -1]])
         alpha = np.clip(np.abs(g.astype(int) - corner) * 3, 0, 255).astype(np.uint8)
     ys, xs = np.nonzero(alpha > 128); b, gg, r = np.median(im[ys, xs][:, :3], 0).astype(int); col = '#%02x%02x%02x' % (r, gg, b)
+alpha = cv2.morphologyEx(alpha, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))   # seal hairline seams where SVG sub-paths meet
 m = (alpha > 127).astype(np.uint8)
 ys, xs = np.nonzero(m); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
 sc = a.size * a.fill / max(x1 - x0, y1 - y0); ox = a.size / 2 - (x0 + x1) / 2 * sc; oy = a.size / 2 - (y0 + y1) / 2 * sc
-cs, hier = cv2.findContours(m, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-T = lambda c: [[round(float(p[0][0]) * sc + ox, 2), round(float(p[0][1]) * sc + oy, 2)] for p in cv2.approxPolyDP(c, .6, True)]
+# sub-pixel outlines: trace the antialiased alpha at its half level (marching squares), so edges sit where the SVG's edges are
+from skimage import measure
+A = np.pad(alpha.astype(np.float32), 1)
+rings = []
+for c in measure.find_contours(A, 127.5):
+    xy = np.ascontiguousarray(c[:, ::-1] - 1, np.float32)                     # (row,col) -> (x,y), undo the pad
+    if len(xy) < 4: continue
+    area = cv2.contourArea(xy)
+    if area < 80: continue
+    simp = cv2.approxPolyDP(xy.reshape(-1, 1, 2), .3, True).reshape(-1, 2)
+    rings.append((area, simp))
+rings.sort(key=lambda r: -r[0])
+def inside(pt, ring): return cv2.pointPolygonTest(ring.reshape(-1, 1, 2), (float(pt[0]), float(pt[1])), False) > 0
+depth = [sum(inside(r[1][0], o[1]) for o in rings if o is not r and o[0] > r[0]) for r in rings]   # nesting depth: even = solid, odd = hole
+T = lambda c: [[round(float(x) * sc + ox, 2), round(float(y) * sc + oy, 2)] for x, y in c]
 parts = []
-for i, c in enumerate(cs):
-    if hier[0][i][3] != -1 or cv2.contourArea(c) < 20: continue
-    holes = []; j = hier[0][i][2]
-    while j != -1:
-        if cv2.contourArea(cs[j]) >= 20: holes.append(T(cs[j]))
-        j = hier[0][j][0]
-    parts.append({'outer': T(c), 'holes': holes, 'area': round(cv2.contourArea(c) * sc * sc, 1)})
+for i, (ar, r) in enumerate(rings):
+    if depth[i] % 2: continue
+    holes = [T(rings[j][1]) for j in range(len(rings)) if depth[j] == depth[i] + 1 and rings[j][0] < ar and inside(rings[j][1][0], r)]
+    parts.append({'outer': T(r), 'holes': holes, 'area': round(ar * sc * sc, 1)})
 parts.sort(key=lambda p: -p['area'])
 d = cv2.distanceTransform(m, cv2.DIST_L2, 5)
 from skimage.morphology import skeletonize

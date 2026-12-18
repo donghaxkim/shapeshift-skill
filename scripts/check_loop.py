@@ -2,7 +2,8 @@
 python3 check_loop.py FRAMES_DIR [--original original.png] [--audio sound.wav] [--bg "#141212"]
 - seam: first vs last frame (mean abs diff, 0-255). Pass < 1.5 (grain allowed).
 - original: frame 0 vs a render of the untouched logo at the same size. Pass < 1.5.
-- off-frame: content touching the frame edge in any frame (compared with that frame's own edge colour, unless --bg is given).
+- off-frame: an object touching the frame edge in any frame. Each side is compared with its own smoothed ground (so paper
+  grain, cloth weave, vignettes and lighting gradients don't count); only solid runs that stand out from it do. --bg forces a flat ground.
 - audio: RMS of the last and first 20 ms within ~2 dB, and the sample step at the seam.
 Exit code 1 if any check fails."""
 import sys, glob, wave, argparse
@@ -18,11 +19,22 @@ if a.original:
     o = np.asarray(Image.open(a.original).convert('RGB').resize(f0.shape[1::-1]), dtype=np.float32)
     d = float(np.abs(f0 - o).mean()); print(f'frame 0 vs original {d:.2f}', 'PASS' if d < 1.5 else 'FAIL'); ok &= d < 1.5
 fixed_bg = np.array([int(a.bg.lstrip('#')[i:i+2], 16) for i in (0, 2, 4)], np.float32) if a.bg else None
+import cv2
+def side_fail(strip, fixed):
+    s = cv2.GaussianBlur(strip.mean(0, keepdims=True), (0, 0), 2)[0]          # average 3 rows, soften grain
+    if fixed is not None: base = np.broadcast_to(fixed, s.shape)
+    else:
+        k = max(31, (len(s) // 6) | 1)                                          # running median along the side = its ground
+        base = np.stack([cv2.medianBlur(np.ascontiguousarray(s[:, c].astype(np.uint8)[None]), min(k, 255))[0] for c in range(3)], 1).astype(np.float32)
+    m = (np.abs(s - base).max(1) > 40).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m[None], connectivity=4)
+    run = sum(st[i, cv2.CC_STAT_WIDTH] for i in range(1, n) if st[i, cv2.CC_STAT_WIDTH] >= 8)
+    return run > .01 * len(s)
 bad = []
 for p in fs[::3]:
-    im = ld(p); edge = np.concatenate([im[0], im[-1], im[:, 0], im[:, -1]])
-    bg = fixed_bg if fixed_bg is not None else np.median(edge, 0)   # each frame's own ground (it may change during the loop)
-    if (np.abs(edge - bg).max(1) > 40).mean() > 0.02: bad.append(p.split('/')[-1])
+    im = ld(p)
+    sides = [im[:3], im[-3:], im[:, :3].transpose(1, 0, 2), im[:, -3:].transpose(1, 0, 2)]
+    if any(side_fail(sd, fixed_bg) for sd in sides): bad.append(p.split('/')[-1])
 print('off-frame', 'PASS' if not bad else 'FAIL at ' + ', '.join(bad[:8])); ok &= not bad
 if a.audio:
     w = wave.open(a.audio); sr = w.getframerate(); x = np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, w.getnchannels())[:, 0] / 32767

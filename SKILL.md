@@ -29,7 +29,7 @@ Keep a task list. Spend the time on ideas and craft, not on rendering. Steps mar
 
 1. **Read the mark and the brand world** (`references/read-the-mark.md`). First run `python3 scripts/logo_prep.py logo.svg kits/logos/<name>`: every style kit reads the logo from it (parts, holes, colour, background, stroke width). The mark's construction (parts, angles, radii, gaps, stroke weight) and three observations true of no other logo. Then the brand world: the website's ground colour, brand colours, type, imagery, the brief's register ("premium", "playful"). The opening frame uses the brand's real ground.
 
-2. **Research, with pictures** (*parallel*, `references/research.md`). The company; the occasion's cues and its lesser-known crafts and rituals; crafts that share the mark's geometry; and precedent: real holiday logos, doodles, idents and studio work. Collect at least 6 visual references in `refs/`. Start from `references/precedents.md`.
+2. **Research, with pictures** (*parallel*, `references/research.md`). If the occasion has a pack in `references/occasions.md` (the top 10), start from it: its cues, confusions, fresher crafts, the kits that suit it and the ones to avoid; research then mostly covers the company. The company; the occasion's cues and its lesser-known crafts and rituals; crafts that share the mark's geometry; and precedent: real holiday logos, doodles, idents and studio work. Collect at least 6 visual references in `refs/`. Start from `references/precedents.md`.
 
 3. **Let the shape pick the object** (`references/directions.md`). List 5–8 things from this occasion that the mark's shape already is or could physically be, keeping its exact silhouette, gaps and stroke weight. The occasion's first-thought looks (`references/banned.md`, "Classic looks") are the fallback, not the start.
 
@@ -84,7 +84,8 @@ Recipes are in `references/styles.md`. Deliver code where the style allows, and 
 - `references/precedents.md`: real high-craft holiday logos and idents.
 - `references/directions.md`: shape → object, ideas, styles, gates, memory, lessons from tests.
 - `references/styles.md`: art styles and how to render and move each one in code.
-- `references/occasion-cues.md`: what makes each occasion recognisable.
+- `references/occasions.md`: packs for the top 10 occasions (cues, confusions, crafts, kit fit, sound signature, precedents).
+- `references/occasion-cues.md`: cues for other occasions.
 - `references/spec.md`, `references/banned.md` (including the classic-look fallbacks), `references/motion-craft.md`, `references/premium.md`, `references/sound.md`, `references/review.md` (who approves, the gates).
 - `scripts/`: `shoot.mjs`, `check_loop.py`, `gate_sheets.py`, `tile.py`, `sound_kit.py`, `make_video.py`.
 - `kits/`: ready style kits (each a JS module, README and demo).
