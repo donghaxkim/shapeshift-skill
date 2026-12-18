@@ -47,7 +47,7 @@ for s in np.linspace(.7, 1.3, 25):
     if tw >= S or th >= S: continue
     tm = cv2.resize(tmpl, (tw, th), interpolation=cv2.INTER_AREA)
     r = cv2.matchTemplate(hb.astype(np.float32), tm, cv2.TM_CCORR_NORMED); _, v, _, loc = cv2.minMaxLoc(r)
-    v *= 1 - .6 * abs(np.log(s))                                            # prefer the original size when close
+    v *= 1 - .2 * abs(np.log(s))                                            # slight preference for the original size
     if v > best[0]: best = (v, s, loc)
 _, s, (bx, by) = best
 tw, th = int(tmpl.shape[1] * s), int(tmpl.shape[0] * s)

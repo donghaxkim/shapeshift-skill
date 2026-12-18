@@ -253,7 +253,7 @@ class Foley:
         d = max(.12, e['t1'] - e['t0'])
         if part == 'press':
             th = self.modal([(65, .12, 0), (140, .07, -4), (310, .04, -8)], .003) * .5; ck = self.burst(.004, 200, 12000, .001) * .1; th[:len(ck)] += ck
-            return th, e['t0']
+            return th, e['t1']                      # the platen lands at the end of the press
         n = int((d + .1) * self.sr); t = np.arange(n) / self.sr; env = np.clip(t / .05, 0, 1) * np.clip((d - t) / .08 + 1, 0, 1)
         if part == 'roll':
             x = self.lp(self.pink(n, 2), 220) * (1 + .2 * np.sin(2 * np.pi * 7 * t)) * .5 + self.hp(self.grains(3000, n, self.burst(.0015, 2500, 12000, .0003), .4), 2500) * .5

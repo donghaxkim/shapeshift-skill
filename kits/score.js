@@ -47,8 +47,11 @@
         if (S.on && !S.depth) {
           const o = args.find(a => a && typeof a === 'object' && !Array.isArray(a) && ('progress' in a || 'p' in a || 'grow' in a));
           if (o) {
-            const p = o.progress ?? o.p ?? o.grow, k = S.count[name] = (S.count[name] || 0) + 1, w = where(args);
-            S.mark(`${name}#${k}`, p, { ...w, kind: opt.kind?.[name] || (TAP.test(name) ? 'tap' : 'stroke') });
+            // a stable name: the piece's own id or seed, else where it is drawn (call order shifts when a call is skipped)
+            const p = o.progress ?? o.p ?? o.grow, w = where(args);
+            const key = o.id ?? o.seed ?? `${Math.round(w.x * 50)},${Math.round(w.y * 50)}`;
+            const k = S.count[name + key] = (S.count[name + key] || 0) + 1;
+            S.mark(`${name}#${key}${k > 1 ? '.' + k : ''}`, p, { ...w, kind: opt.kind?.[name] || (TAP.test(name) ? 'tap' : 'stroke') });
           }
         }
         S.depth = (S.depth || 0) + 1;            // a piece drawing its sub-pieces counts once
