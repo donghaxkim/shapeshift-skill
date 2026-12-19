@@ -8,6 +8,8 @@
 Every envelope wraps around the loop ((t - at) % T) and the reverb is circular, so tails cross the seam.
 Pick the palette from the idea and the art style (references/sound.md), not from the occasion alone:
     k.pluck, k.marimba, k.glass, k.musicbox, k.kalimba, k.piano, k.bowed, k.bell, k.gong (tuned voices)
+    k.brass, k.fanfare, k.snare, k.drum_roll, k.timpani, k.fife, k.whistle, k.organ, k.choir, k.sleigh,
+    k.bodhran, k.tanpura, k.tabla, k.theremin (occasion voices: choose by the occasion's own music, references/sound.md)
     k.paper, k.pencil, k.brush, k.ceramic, k.felt, k.match, k.crackle, k.click, k.thump, k.swish (materials)
     scale('D', 'dorian') gives frequencies; vary root, mode, tempo and register between pieces.
 Notes: write an original figure, never a melody from a song or carol.
@@ -84,6 +86,104 @@ class Kit:
         w = self.ss((self.t - a) / .3) * (1 - self.ss((self.t - b) / .4)); ph = 2 * np.pi * f * self.t + .004 * f * np.sin(2 * np.pi * vib * self.t) / vib
         x = sum(np.sin(ph * k) / k ** 1.5 for k in range(1, 7)) + self.lp(self.noise(), .9) * .15
         return x * w * g
+    # --- occasion voices: pick by the occasion's own music (references/sound.md, "The music comes from the occasion") ---
+    def _win(self, a, b, att=.04, rel=.12):
+        return self.ss((self.t - a) / att) * (1 - self.ss((self.t - b) / rel))
+    def brass(self, f, a, b, g=.06, voices=3, bright=1.0):
+        """A brass section note (trumpets/horns): sawtooth-rich tone whose brightness blooms on the attack ('blat'), slight detune."""
+        w = self._win(a, b, .03, .15); tt = np.clip(self.t - a, 0, None)
+        br = (.35 + .65 * (1 - np.exp(-tt / .05))) * bright * (1 - .25 * self.ss(tt / .6)) + .2
+        x = 0
+        for v in range(voices):
+            ph = 2 * np.pi * f * (1 + (v - (voices - 1) / 2) * .0025) * self.t + .002 * f * np.sin(2 * np.pi * 5.2 * self.t) * self.ss(tt / .4) / 5.2
+            x = x + sum(np.sin(ph * k) / k * np.exp(-k / (1.5 + 9 * br)) for k in range(1, 16) if f * k < self.sr / 2.2)
+        return x * w * g / voices
+    def fanfare(self, notes, start, step=.18, g=.06, hold=.14):
+        """A short brass call: notes (freqs) one per step, the last held a little longer. Write your own figure."""
+        x = 0
+        for i, f in enumerate(notes):
+            a = start + i * step; x = x + self.brass(f, a, a + (hold if i < len(notes) - 1 else hold * 3), g)
+        return x
+    def snare(self, at, g=.12, wires=1.0):
+        """One snare stroke: drumhead body (~185 Hz) plus a bright buzz of wires."""
+        tt = self._tt(.35); body = np.sin(2 * np.pi * 185 * tt * (1 + .08 * np.exp(-tt / .01))) * np.exp(-tt / .06)
+        buzz = self.hp(self.rng.normal(0, 1, len(tt)), .55) * np.exp(-tt / (.07 * wires + .02)) * wires
+        return self.place((body * .7 + buzz) * (1 - np.exp(-tt / .0008)) * g, at)
+    def drum_roll(self, a, b, g=.07, rate=26, swell=True):
+        """A snare roll (marching, fife-and-drum, fanfare lead-in): strokes at `rate`/s, crescendo if swell."""
+        x = 0; n = int((b - a) * rate)
+        for i in range(n):
+            u = i / max(1, n - 1); x = x + self.snare(a + i / rate + self.rng.uniform(-.004, .004), g * ((.35 + .65 * u) if swell else 1) * self.rng.uniform(.75, 1), .8)
+        return x
+    def timpani(self, f, at, g=.2):
+        """Kettledrum: tuned membrane modes, a soft mallet; for a ceremonial hit or a roll's landing."""
+        return self._partials(f, at, g, ((1, 1, .9), (1.5, .55, .7), (1.99, .35, .5), (2.44, .2, .35), (2.9, .1, .25)), 2.5)
+    def fife(self, f, a, b, g=.05, vib=5.5):
+        """Fife or flute: near-sine with a little 2nd harmonic, breath noise, delayed vibrato, a tongued start."""
+        w = self._win(a, b, .025, .08); tt = np.clip(self.t - a, 0, None); v = .006 * f * self.ss((tt - .15) / .3) * np.sin(2 * np.pi * vib * self.t) / vib
+        ph = 2 * np.pi * f * self.t + 2 * np.pi * v
+        breath = self.lp(self.hp(self.noise(), .8), .6) * .12
+        tongue = self.hp(self.noise(), .5) * self.env(.0005, .012, a) * .4
+        return (np.sin(ph) + .18 * np.sin(2 * ph) + .05 * np.sin(3 * ph) + breath) * w * g + tongue * g
+    def whistle(self, f, a, b, g=.05, cut=True):
+        """Tin whistle with an Irish 'cut' (a 25 ms grace note above) on the attack."""
+        x = self.fife(f, a, b, g, vib=6.0)
+        if cut: x = x + self.fife(f * 2 ** (3 / 12), a - .03, a, g * .8)
+        return x
+    def organ(self, freqs, a, b, g=.05, stops=((1, 1), (2, .6), (3, .3), (4, .35), (8, .12))):
+        """Pipe/church or drawbar organ chord: freqs held a..b, flue harmonics, a small key 'chiff'."""
+        w = self._win(a, b, .05, .25)
+        x = sum(np.sin(2 * np.pi * f * k * self.t) * gg for f in freqs for k, gg in stops if f * k < self.sr / 2.2)
+        chiff = sum(self.hp(self.noise(), .7) * self.env(.002, .03, a) for _ in range(1)) * .2
+        return (x / max(1, len(freqs)) + chiff) * w * g
+    def choir(self, freqs, a, b, g=.04, vowel='a', voices=4):
+        """A choir 'aah'/'ooh' pad: detuned voices of a buzzy source through vowel formants, slow swell."""
+        F = {'a': ((800, 1), (1150, .5), (2900, .25)), 'o': ((450, 1), (800, .45), (2830, .1)), 'u': ((325, 1), (700, .3), (2530, .05))}[vowel]
+        w = self._win(a, b, .35, .5); x = 0
+        for f in freqs:
+            for v in range(voices):
+                ff = f * (1 + self.rng.uniform(-.004, .004)); vib = .003 * ff * np.sin(2 * np.pi * self.rng.uniform(4.5, 5.5) * self.t + v) / 5
+                ph = 2 * np.pi * ff * self.t + 2 * np.pi * vib
+                x = x + sum(np.sin(ph * k) / k * sum(gg * np.exp(-((ff * k - fc) / (fc * .12)) ** 2) for fc, gg in F) for k in range(1, 30) if ff * k < 4500)
+        return x * w * g * 8 / max(1, voices * len(freqs))
+    def sleigh(self, a, b, g=.04, rate=5.0):
+        """Sleigh bells / jingles shaken at `rate`/s: clusters of small bright metallic pings."""
+        x = 0; tt = self._tt(.25)
+        for s0 in np.arange(a, b, 1 / rate):
+            for _ in range(6):
+                f = self.rng.uniform(4200, 9000); x = x + self.place(np.sin(2 * np.pi * f * tt) * np.exp(-tt / self.rng.uniform(.04, .1)) * self.rng.uniform(.3, 1), s0 + self.rng.uniform(0, .03))
+        return x * g / 3
+    def bodhran(self, at, g=.2, low=True):
+        """Frame drum (bodhrán, daf, tar): a low skin thump (low=True) or a higher rim/top-end tap."""
+        f = 85 if low else 210; tt = self._tt(.5)
+        body = np.sin(2 * np.pi * f * tt * (1 + .15 * np.exp(-tt / .015))) * np.exp(-tt / (.18 if low else .07))
+        skin = self.lp(self.rng.normal(0, 1, len(tt)), .8) * np.exp(-tt / .015) * .4
+        return self.place((body + skin) * (1 - np.exp(-tt / .001)) * g, at)
+    def tanpura(self, f, a, b, g=.04, cycle=2.4):
+        """Tanpura drone (Indian classical): pa-SA-SA-sa plucks around a cycle, buzzing jawari bloom that rises after each pluck."""
+        x = 0; tt = self._tt(cycle * 1.6)
+        for i, ratio in enumerate((1.5 / 2, 1, 1, .5)):
+            for c0 in np.arange(a + i * cycle / 4, b, cycle):
+                ff = f * ratio; bloom = 1 - np.exp(-tt / .25)
+                tone = sum(np.sin(2 * np.pi * ff * k * tt) / k ** (1.4 - .9 * bloom) for k in range(1, 18) if ff * k < self.sr / 2.2)
+                x = x + self.place(tone * np.exp(-tt / (cycle * .8)) * (1 - np.exp(-tt / .003)), c0)
+        return x * g * self._win(a, b, .3, .6) / 4
+    def tabla(self, at, bol='na', g=.15, f=380):
+        """Tabla strokes: 'na'/'tin' (dayan, ringing harmonic membrane at f), 'ge' (bayan, low with a pitch bend up), 'dha' (both)."""
+        tt = self._tt(.6); x = np.zeros_like(tt)
+        if bol in ('na', 'tin', 'dha'):
+            x += sum(np.sin(2 * np.pi * f * k * tt) * a * np.exp(-tt / d) for k, a, d in ((1, 1, .25 if bol == 'tin' else .12), (2, .6, .1), (3, .4, .07), (4, .25, .05)))
+        if bol in ('ge', 'dha'):
+            ph = 2 * np.pi * np.cumsum(85 * (1 + .35 * (1 - np.exp(-tt / .15)))) / self.sr
+            x += np.sin(ph) * np.exp(-tt / .35) * 1.2
+        x += self.hp(self.rng.normal(0, 1, len(tt)), .5) * np.exp(-tt / .006) * .3
+        return self.place(x * (1 - np.exp(-tt / .0007)) * g, at)
+    def theremin(self, f, a, b, g=.05, glide_from=None, vib=6.0):
+        """Theremin (Halloween, sci-fi): pure tone with wide vibrato, sliding from glide_from to f."""
+        w = self._win(a, b, .12, .3); tt = np.clip(self.t - a, 0, None)
+        f0 = glide_from or f; fr = f + (f0 - f) * np.exp(-tt / .35)
+        fr = fr * (1 + .012 * np.sin(2 * np.pi * vib * self.t)); ph = 2 * np.pi * np.cumsum(fr) / self.sr
+        return (np.sin(ph) + .08 * np.sin(2 * ph)) * w * g
     # --- materials (foley) ---
     def paper(self, at, dur=.3, g=.08, grains=14):
         """Paper crinkle / fold: a burst of short filtered noise grains."""

@@ -2,8 +2,10 @@
 
 Write the sound score next to the motion beats: every visible event that would make a sound gets one, on its frame. The occasion must still read with the sound muted; sound is the feel, not the meaning.
 
-## Why every piece sounded the same
-Earlier runs all reached for the occasion's stock sound (for Christmas: a bell chime, a pentatonic run and sleigh-bell shimmer), so six different logos sounded like one. The occasion is the least useful thing to score from. Score from **what the viewer sees being made** and **who the brand is**.
+## Two layers, two sources
+- **The material layer** (foley) comes from **what the viewer sees being made**: the art style's own sounds on the strokes (below).
+- **The music** comes from **the occasion**: the instruments, rhythm and harmony people actually hear at that event. The brand decides only *how much* and *how polished* (restraint, register, density), never the idiom.
+Earlier runs scored the music from the brand and the material, with sparse plucked notes in modal scales, and every piece came out sounding East Asian whatever the occasion (a Fourth of July loop scored with a plucked string sounded like a guzheng). Before that, runs grabbed the occasion's single stock sound (a bell chime and sleigh shimmer for every Christmas). The fix is both: an occasion idiom, played with an original figure.
 
 ## The material layer is scored from the strokes (do this, don't hand-place it)
 The material sound is most of what makes a piece feel made, and it only sounds real when it *is the marks*: each scratch starts on the frame its line appears, gets brighter and grainier as the line speeds up, louder as it presses, ticks at each turn, and lifts off when the line ends. Hand-placed "a pencil sound from 1.2 to 2.0 s" sounds like a sound effect laid on top. So:
@@ -28,16 +30,24 @@ A style without a kit: pick the nearest voice (gouache → ink-brush, collage �
 
 ## Choose the rest of the palette (write it in the SPEC)
 1. **Material voice**: the kit's, above. Note the variant (scissors or knife, copper or steel, thermal or CRT) and any extra cue the score can't see (a match strike, a bulb click: `sound_kit.py`'s `match`, `click`, `crackle`).
-2. **Tuned voice, from the brand's register and the material.** One lead instrument, sometimes a second: plucked strings (`pluck`, harp or pizzicato), `marimba` (warm wood, playful), `glass` (cold, precise, premium), `musicbox` (nostalgic, small), `kalimba` (soft, human), `piano` (intimate), `bowed` (cinematic swell), `bell` (ceremonial). A robotics brand might be marimba and soft clicks; a bank, piano and glass; a playful consumer brand, pizzicato and kalimba.
-3. **Key, mode and tempo.** `scale(root, mode)`: major or lydian for bright, dorian or mixolydian for warm and modern, minor or harmonic minor for night and candlelight, whole-tone for magic, pentatonic only when nothing else fits. Tempo follows the motion's beats, not a default.
-4. **One occasion signature, used sparingly.** One short gesture that nods to the occasion, layered on top, not the bed: a single sleigh-bell pass for Christmas, one gong for Lunar New Year, a creak for Halloween. One, not a constant shimmer.
+2. **The music, in the occasion's idiom.** Write in the SPEC, before any code, one line: *"<occasion> music: <instruments>, <rhythm/feel>, <key and mode>"* (e.g. "Fourth of July: a brass call over a snare roll, F major, march feel"). Take it from the occasion pack's **Music** line (`references/occasions.md`) or, for an occasion without a pack, from research (below). Then pick the voices in `sound_kit.py` that play it: brass, fanfare, snare, drum_roll, timpani, fife, whistle, organ, choir, sleigh, bodhran (any frame drum), tanpura, tabla, theremin, plus the tuned set (pluck, marimba, glass, musicbox ≈ celesta, kalimba, piano, bowed ≈ strings or fiddle, bell, gong). If the idiom needs an instrument the kit lacks, add a voice rather than substituting one from another culture.
+3. **The brand sets the restraint.** Same idiom, different brand: a fintech's Fourth of July is one clean brass call and a soft snare; a playful consumer brand's is a full fife-and-drum with claps. Premium usually means fewer voices, a smaller room and silence around the landings, not a different culture's instruments.
+4. **Key, mode and tempo follow the idiom.** Major for marches, anthems and most Western celebrations; minor, whole-tone or chromatic for Halloween; dorian or mixolydian for Irish; Chinese pentatonic (gong-shang-jue-zhi-yu) for Lunar New Year; a raga-like scale over a drone for Diwali. **Pentatonic scales and sparse plucked or struck single notes read as East Asian: use them only when the occasion is.** Tempo follows the motion's beats.
+5. **One occasion signature on top, at most**, from the same idiom (a cymbal-and-snare hit, one sleigh pass, one gong, a bodhrán roll), not a constant shimmer.
+6. **Original figures only.** Never a melody from an anthem, carol, hymn, folk tune or song (no "Star-Spangled Banner", no "Jingle Bells", no "Auld Lang Syne"); write your own figure in the idiom: a call shaped like a fanfare, a cadence like a march.
 
-Check `memory.md`: the palette must differ from the last pieces for the same occasion in at least two of material voice, lead instrument and mode. Log the palette in the memory line.
+### Occasions without a pack: research the music like the visuals
+Ask what is actually played or heard at the event, by the people who celebrate it: the ensembles (marching band, church organ, gamelan, mariachi, klezmer, steel band, a dhol), the rhythms (march, jig, waltz, dance pulse), the scales, the street sounds (fireworks, bells, crowds, call to prayer: only if it is respectful and public). Two or three searches, noted in `refs/NOTES.md` under **Music**. Avoid tourist clichés and other cultures' sounds; when unsure, use fewer, plainer voices in a major key rather than borrowing an exotic one. Examples: Fourth of July: brass fanfare, fife-and-drum, snare rolls, march or Sousa-like feel, fireworks thumps; Bastille Day: brass band or accordion musette; Hanukkah: research it (don't guess); Oktoberfest: oompah brass and tuba.
+
+### Check the music without hearing it
+Give a fresh reviewer only the SPEC's sound line and the list of voices and figures in `sound.py` (no visuals, no occasion name) and ask: "What holiday or event is this music for? What culture does it sound like?" It should name the occasion (or its family) and the culture that celebrates it. If it says "Chinese" for a Fourth of July piece, change the instruments, not the volume.
+
+Check `memory.md`: within the occasion's idiom, the palette must differ from the last pieces for the same occasion in at least two of material voice, lead instrument and figure. Log the palette in the memory line.
 
 ## Typical cues
 - Opening: a quiet room tone so the loop's silence isn't dead (the foley includes a desk bed).
 - Transform: the material doing its thing on the lead move (it comes from the score), not a generic whoosh.
-- Landing beats: one tuned note per landing from the chosen instrument and mode, building an original figure across staggered parts. Never a melody from a song or carol.
+- Landing beats: one note or hit per landing from the occasion's instruments, building an original figure across staggered parts (a march's cadence, a fanfare's call, a jig's lilt). Never a melody from a song, anthem or carol.
 - Ritual: the thing itself (a bulb clicking on, a match strike, a ribbon pull, a stamp).
 - Hold: little: one sustained note or pad, or room tone with a single detail. Not a constant shimmer.
 - Return: the cues reversed and softer; a small landing sound as it settles home.

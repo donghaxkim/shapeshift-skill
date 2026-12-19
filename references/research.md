@@ -1,4 +1,4 @@
-# Research: four wells, with pictures
+# Research: four wells, with pictures (plus a short music well)
 
 Run the wells in parallel (subagents, ~3–4 minutes each, sources cited, paraphrased, nothing invented). If you can't start subagents, do them yourself, briefly, in this order: precedent first.
 
@@ -20,3 +20,6 @@ Making processes (paper folding and cutting, weaving, glassblowing, printmaking,
 
 ## Prompts
 Give each subagent: the brand name and site, the mark's three observations, the occasion, the well's questions above, the time box, and "return under ~400 words with URLs; for precedent, save images to <project>/refs/ and describe each".
+
+## 5. The occasion's music (short, for the sound)
+Two or three searches: what is actually played or heard at this occasion by the people who celebrate it (ensembles, instruments, rhythms, scales, street sounds). Note it in `refs/NOTES.md` under **Music** as one line: instruments, feel, key and mode. Skip it when the occasion pack has a **Music** line. See `references/sound.md` ("Occasions without a pack").

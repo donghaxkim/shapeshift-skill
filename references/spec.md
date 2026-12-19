@@ -30,6 +30,6 @@ QA:       the frames to check (t=0, every handoff ±2 frames, hero, seam) and wh
 | festive | the occasion's colour code on the hero + one ritual action, not more props |
 
 ## Sound line in the SPEC
-Kit voice and variant (`--tool`), the occasion signature (one), the lead instrument, key and mode, and the **foley level**
+Kit voice and variant (`--tool`); the **occasion's music** in one line (instruments, feel, key and mode, from the occasion pack's Music line or the music research), how the brand restrains it, the occasion signature (one); never a borrowed melody; and the **foley level**
 against the music (`Kit.write(..., foley_db=)`): about −7 dB when the music leads, −3 to 0 dB when the sound of the making is
 the point (a cut, a press, a seal). Declare the page's process passes and the hold's motion with `kits/score.js`.
