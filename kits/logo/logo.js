@@ -7,6 +7,7 @@
 //   L.inside(x,y)     point-in-mark test (evenodd), for kits that scatter marks inside the shape
 //   L.sample(ring,n)  n points evenly along a ring (for stitching, cutting, tracing along the outline)
 //   L.scaled(s,cx,cy,dx,dy)  the exact mark scaled uniformly and moved (to make room for the occasion's pieces)
+//   L.svgPath()       the exact mark as SVG path data (use fill-rule="evenodd") for window.__svg
 // All coordinates are in the kits' 500x500 drawing space.
 (function(){
 window.Logo=function(D){
@@ -25,6 +26,8 @@ window.Logo=function(D){
   const scaled=(s,cx=250,cy=250,dx=0,dy=0)=>{const f=q=>[cx+(q[0]-cx)*s+dx,cy+(q[1]-cy)*s+dy];
     const E=JSON.parse(JSON.stringify(D));E.parts.forEach(P=>{P.outer=P.outer.map(f);P.holes=P.holes.map(h=>h.map(f))});
     if(E.box)E.box=[...f([E.box[0],E.box[1]]),...f([E.box[2],E.box[3]])];if(E.strokeWidth)E.strokeWidth*=s;return window.Logo(E)};
-  return {path,parts,box:D.box,color:D.color,background:D.background,strokeWidth:D.strokeWidth,polys,inside,sample,scaled,data:D};
+  // the exact mark as SVG path data (500-unit space, even-odd: holes stay holes), for the SVG deliverable
+  const svgPath=()=>D.parts.map(P=>[P.outer,...P.holes].map(r=>'M'+r.map(q=>q[0].toFixed(2)+' '+q[1].toFixed(2)).join('L')+'Z').join('')).join('');
+  return {path,parts,box:D.box,color:D.color,background:D.background,strokeWidth:D.strokeWidth,polys,inside,sample,scaled,svgPath,data:D};
 };
 })();

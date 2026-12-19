@@ -51,6 +51,11 @@ function render(t) {
 }
 
 window.__setT = t => render(t);
+// SVG DELIVERABLE: return the transformed logo at the hold as a flat, clean vector (500x500 viewBox):
+// the mark from L.svgPath() (fill-rule="evenodd", brand colour, uniform transform only) plus the occasion's shapes
+// drawn as plain paths in the same palette. No raster, no filters: it must scale to any size and open in Figma.
+// scripts/export_svg.py calls it; without it, the script traces the hold frame instead (heavier, less clean).
+// window.__svg = t => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">...</svg>`;
 const still = /[?&]still/.test(location.search), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let rate = 1, paused = false, clock = 0, last = null;
 const loop = now => { if (last !== null && !paused) clock += (now - last) / 1000 * rate; last = now; render(clock); requestAnimationFrame(loop); };

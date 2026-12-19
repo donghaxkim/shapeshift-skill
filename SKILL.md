@@ -54,7 +54,7 @@ Keep a task list. Spend the time on ideas and craft, not on rendering. In a batc
 
 10. **Sound** (`references/sound.md`): the material layer comes from the marks themselves, never hand-placed. While building (step 8), load `kits/score.js` and wrap the kit and its props so the page records every mark it draws; then `scripts/foley_score.py piece.html --style <kit> --T <s>` reads that record (or, failing it, the film) for every stroke, tap and process pass and renders the art style's real sound on them (graphite, brush, gouge, needle, scissors, burin, press), in sync, panned to where each mark is. Then a tuned layer from the brand (`scripts/sound_kit.py`), one occasion signature at most, mixed by `Kit.write(..., foley=...)` to −14 LUFS. Check the spectrogram against the score; you cannot hear it, say so.
 
-11. **Deliver**: the animated code, an MP4 with sound (`scripts/make_video.py`), the hero still, the references used, and a short delivery note (the shape reading, idea and style; the directions not built; who approved what; what was measured vs only looked at; whether a classic look was used as fallback; the weakest moment). Append a line to `memory.md`.
+11. **Deliver**: the animated code, an MP4 with sound (`scripts/make_video.py`), the hero still, **an SVG of the transformed logo** (`scripts/export_svg.py piece.html --hold <t> --out <brand>-<occasion>.svg`: the page's `window.__svg(t)` as a clean flat vector of the themed mark, exact logo paths from `L.svgPath()` plus the occasion's shapes; if the page has none, a colour trace of the hold frame, which you say in the note), the references used, and a short delivery note (the shape reading, idea and style; the directions not built; who approved what; what was measured vs only looked at; whether a classic look was used as fallback; the weakest moment). Append a line to `memory.md`.
 
 ## Rendering
 
@@ -91,6 +91,6 @@ Recipes are in `references/styles.md`. Deliver code where the style allows, and 
 - `references/occasion-cues.md`: cues for other occasions.
 - `references/spec.md`, `references/banned.md` (including the classic-look fallbacks), `references/motion-craft.md`, `references/premium.md`, `references/sound.md`, `references/review.md` (who approves, the gates).
 - `references/sound-research.md`: what each medium really sounds like and how to synthesize it (with sources).
-- `scripts/`: `shoot.mjs`, `check_loop.py`, `brand_check.py`, `gate_sheets.py`, `tile.py`, `thumb_check.py`, `stroke_score.py`, `foley.py`, `foley_score.py`, `sound_kit.py`, `make_video.py`.
+- `scripts/`: `shoot.mjs`, `check_loop.py`, `brand_check.py`, `gate_sheets.py`, `tile.py`, `thumb_check.py`, `export_svg.py`, `stroke_score.py`, `foley.py`, `foley_score.py`, `sound_kit.py`, `make_video.py`.
 - `kits/`: ready style kits (each a JS module, README and demo).
 - `assets/`: `template.html`, `designer-brief.md`, `critic-prompt.md`, `recognition-prompt.md`, `brand-craft-prompt.md`.
