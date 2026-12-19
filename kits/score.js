@@ -24,10 +24,11 @@
     const r = S.rec[id] || (S.rec[id] = { id, kind: o.kind || (TAP.test(id) ? 'tap' : 'stroke'), len: o.len ?? .2, s: [] });
     r.s.push([S.t, o.x ?? .5, o.y ?? .5, Math.max(0, Math.min(1, p)), o.pressure ?? 1]);
   };
-  S.tap = (t, o = {}) => { if (S.on && !S.taps.some(q => Math.abs(q.t - t) < 1e-6 && q.x === o.x)) S.taps.push({ t, x: o.x ?? .5, y: o.y ?? .5, peak: o.peak ?? 1, action: o.action }); };
+  // taps, process passes and spans describe the timeline, not a frame: kept even when declared at page load (before Score.on)
+  S.tap = (t, o = {}) => { if (!S.taps.some(q => Math.abs(q.t - t) < 1e-6 && q.x === o.x)) S.taps.push({ t, x: o.x ?? .5, y: o.y ?? .5, peak: o.peak ?? 1, action: o.action }); };
   S.process = (a, b, o = {}) => { const sign = typeof o === 'number' ? o : (o.sign ?? 1), part = o.part;   // part: the kit's process step, e.g. 'roll' | 'press' | 'peel'
-    if (S.on && !S.procs.some(q => q[0] === a && q[1] === b)) S.procs.push([a, b, sign, part]); };
-  S.span = (k, a, b) => { if (S.on && !S.spans[k].some(q => q[0] === a)) S.spans[k].push([a, b]); };
+    if (!S.procs.some(q => q[0] === a && q[1] === b)) S.procs.push([a, b, sign, part]); };
+  S.span = (k, a, b) => { if (!S.spans[k].some(q => q[0] === a)) S.spans[k].push([a, b]); };
   const where = args => {           // best effort: the first point or x,y pair in the arguments, in 500-unit space
     const pts = [];
     const walk = (v, d) => { if (d > 3 || v == null) return;
