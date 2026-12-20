@@ -51,21 +51,21 @@ changes, a typed prompt, dither patterns crawling as the light moves (the patter
 ## Any logo
 Pass a `Logo` object (`../logo/logo.js` + a `logo.js` from `logo_prep.py`): `const info = D.useLogo(L, {res:'auto'})`.
 Or use the whole timeline: `DitherLogoDemo(canvas, L, {palette, medium, prompt})` from `logo-demo.js`
-(`demo-logo.html?logo=mercury|exa|whop`, also `#name`; `test-<name>.html` are fixed wrappers for shoot.mjs).
+(`demo-logo.html` shows the sample mark (`../sample/logo.js`); `demo-logo.html?logo=<name>` (or `#<name>`) shows `../logos/<name>/logo.js`, made with `python3 scripts/logo_prep.py logo.svg kits/logos/<name>`).
 - **Exact silhouette.** `useLogo` rasterises the evenodd path on the device grid and, with `res:'auto'`, picks the
   smallest grid of 270/360/540 (4/3/2 output px per device px at 1080) at which the pixel mark has the logo's exact
   topology (same part count, every hole open, 4-/8-connected check) and strokes ≥ 3 device px. After `D.dither`,
   `D.logoClip({moat})` re-imposes it: edge pixels become a 1-px keyline, holes and a moat around the mark are cleared,
   so shading never changes the outline and ground dither never fills a hole or bridges two parts.
-- **Thin-stroke mode** (`info.thin`, strokes < 9 device px, e.g. Mercury at 4.7 px): the mark is drawn solid; the
+- **Thin-stroke mode** (`info.thin`, strokes < 9 device px, e.g. a 9-unit line mark at 4.7 px): the mark is drawn solid; the
   dither lives on the ground — a dithered shadow that swings with the light (`D.logoShadow`), sparse vignette dots,
   and in text mode an ASCII aura whose glyphs follow the logo's contours (`D.logoAura` + `D.logoAscii`). Thick marks
-  (Exa 15 px, Whop 29 px) are also shaded inside by Atkinson dither (`D.logoShade(angle, lo, hi)`), and in text mode
+  (15–29 px) are also shaded inside by Atkinson dither (`D.logoShade(angle, lo, hi)`), and in text mode
   cells that fit fully inside get knocked-out glyphs.
 - **Colour:** `Dither.logoPalette(L, ground)` → `{fg: L.color, bg: ground || L.background || neutral}`. The mark is
-  always the ink/phosphor, the ground is the screen floor, so a light mark on a coloured ground (Exa white on #1018EB)
-  and a bright mark on dark (Whop orange on #141212, an amber-monitor look) work as-is.
-- **Vercel fix:** the old demo turned the triangle into a 3D pyramid; `demo-vercel.html` now runs the same pipeline,
+  always the ink/phosphor, the ground is the screen floor, so a light mark on a coloured ground (white on #1018EB)
+  and a bright mark on dark (orange on #141212, an amber-monitor look) work as-is.
+- **Triangle demo:** the old demo turned the triangle into a 3D pyramid; `demo-triangle.html` now runs the same pipeline,
   so the hold is the exact flat triangle, shaded only by dither inside a keyline.
 - **Moiré:** CRT scanline depth is now a parameter (`scan`, default .45, mixed with a gap-free beam) and fades out
   below 3.2 output px per line, so frames shown at 1/2 or 1/3 size don't band.
@@ -95,11 +95,10 @@ device px with `device:true`. Inks are palette names. Common options: `ink, shad
 loops → tails) and appears when a front passes it; the front is a Bayer threshold, so the leading edge is an
 ordered-dither dissolve. Glyph pieces *build up*: each cell is typed `.` → `:` → glyph (`P.lock`). Snow `progress` =
 density (flakes join one by one); drift `progress` = build-up (the crest rises and its keyline settles in through Bayer).
-Sheet: `props.html` (`?still`, `window.__setT`, staggered draw-on sweep), `props.png`.
+Sheet: `props.html` (`?still`, `window.__setT`, staggered draw-on sweep).
 Weak spots: glyph-mode fir bough reads as grass at small size; glyph drift is faint; pieces under ~5 device px are
 pixel sprites more than shapes (that is the medium, but they read less clearly than a clean dot at thumbnail).
 
-Files: `dither.js`, `dither-props.js`, `props.html` + `props.png`, `logo-demo.js`, `demo-logo.html`, `test-mercury|exa|whop.html` + `.png`, `tests.png`,
-`demo-vercel.html` (6 s loop, `?still`, `?medium=crt|lcd|eink|thermal`, `window.__setT`),
-`occasions-test.html` (amber CRT New Year: Bayer triangle, bursts, snow, icon set), `hero.png`, `sheet.png`,
-`compare.png`, `occasions.png`, `refs/` (`sheet.png`/`compare.png` predate the any-logo pass; `hero.png` is the fixed Vercel hold). No third-party code.
+Files: `dither.js`, `dither-props.js`, `props.html`, `logo-demo.js`, `demo-logo.html` (any logo; no query = the sample mark),
+`demo-triangle.html` (6 s loop, `?still`, `?medium=crt|lcd|eink|thermal`, `window.__setT`),
+`occasions-test.html` (amber CRT New Year: Bayer triangle, bursts, snow, icon set). No third-party code.

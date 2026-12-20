@@ -1,7 +1,7 @@
-<!doctype html><html><meta charset="utf-8"><title>Block print kit · Vercel</title>
+<!doctype html><html><meta charset="utf-8"><title>Block print kit · triangle</title>
 <style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
 <canvas id="c"></canvas><script src="blockprint.js"></script><script>
-// Kit test: the Vercel triangle carved as a block and printed. 0–0.6 s flat logo, ink presses in, the gouge carves
+// Kit test: a plain triangle mark carved as a block and printed. 0–0.6 s flat logo, ink presses in, the gouge carves
 // a pyramid's faces with tone, a second block (warm grey) prints the lit face, then it all lifts back to the flat logo.
 const T=6,C=document.getElementById('c'),BP=BlockPrint(C,{paper:'#f2ede3',inks:{key:'#141315',a:'#b9b2a6',b:'#dc3321',c:'#4f8066'}});
 const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b,c,d)=>ss((t-a)/(b-a))*(1-ss((t-c)/(d-c)));

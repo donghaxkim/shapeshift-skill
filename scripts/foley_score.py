@@ -14,6 +14,7 @@ import argparse, json, os, subprocess, sys, tempfile, wave
 import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 from sound_kit import Kit, scale
+from deps import need, node_js, page_url
 from foley import Foley, STYLES
 
 ap = argparse.ArgumentParser()
@@ -24,18 +25,19 @@ a = ap.parse_args()
 base = a.out or os.path.splitext(a.page.split('?')[0])[0]
 with tempfile.TemporaryDirectory() as d:
     # 1) the page's own record (kits/score.js), exact; 2) else its declared spans (window.__sound) + reading the pixels
-    js = ("import {createRequire} from 'node:module';import fs from 'node:fs';const r=createRequire(process.env.PLAYWRIGHT_PATH||'/opt/npm-tools/node_modules/');"
-          "const {chromium}=r('playwright');const b=await chromium.launch();const p=await b.newPage({viewport:{width:96,height:96}});"
+    js = ("const b=await launch();const p=await b.newPage({viewport:{width:96,height:96}});"
           "const [url,T,fps,out]=process.argv.slice(1);await p.goto(url);await p.waitForFunction(()=>typeof window.__setT==='function');"
           "const res=await p.evaluate(([T,fps])=>{if(!window.Score)return {sound:window.__sound||{}};Score.on=true;"
           "for(let i=0;i<Math.round(T*fps);i++){const t=i/fps;Score.frame(t);window.__setT(t)}return {score:Score.events(T,fps)}},[+T,+fps]);"
           "fs.writeFileSync(out,JSON.stringify(res));await b.close();")
-    m = __import__('re').match(r'^([^?#]*)(\?[^#]*)?(#.*)?$', a.page); url = 'file://' + os.path.abspath(m[1]) + ((m[2] + '&still') if m[2] else '?still') + (m[3] or '')
+    url = page_url(a.page)
     probe = os.path.join(d, 'probe.json'); res = {}
     try:
-        subprocess.run(['node', '--input-type=module', '-e', js, url, str(a.T), '100', probe], check=True, timeout=600, capture_output=True)
+        node_js(js, url, a.T, 100, probe, timeout=600)
         res = json.load(open(probe))
-    except Exception as ex: print('page probe failed, reading pixels:', ex)
+    except Exception as ex:
+        if 'Playwright' in str(ex): sys.exit(str(ex))
+        print('page probe failed, reading pixels:', ex)
     if res.get('score') and res['score']['events']:
         json.dump(res['score'], open(base + '.score.json', 'w')); n_ev = len(res['score']['events'])
         print(f'{base}.score.json: from the page (kits/score.js), {n_ev} events')
@@ -45,7 +47,8 @@ with tempfile.TemporaryDirectory() as d:
         cmd = [sys.executable, os.path.join(here, 'stroke_score.py'), d, base + '.score.json', '--fps', str(a.fps)]
         if spans != '{}': cmd += ['--spans', spans]; print('page spans', spans)
     if cmd:
-        subprocess.run(['node', os.path.join(here, 'shoot.mjs'), a.page, 'frames', d, str(int(round(a.T * a.fps))), str(a.size), str(a.fps)], check=True, stdout=subprocess.DEVNULL)
+        if subprocess.run([need('node'), os.path.join(here, 'shoot.mjs'), a.page, 'frames', d, str(int(round(a.T * a.fps))), str(a.size), str(a.fps)], stdout=subprocess.DEVNULL).returncode:
+            sys.exit('could not film the page (see the message above)')
         subprocess.run(cmd, check=True)
 k = Kit(T=a.T)
 fol = Foley(k, a.style, seed=a.seed, tool=a.tool, key=scale(a.key[0], a.key[1])).score(base + '.score.json')

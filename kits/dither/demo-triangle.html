@@ -1,12 +1,12 @@
-<!doctype html><html><meta charset="utf-8"><title>Dither kit · Vercel</title>
+<!doctype html><html><meta charset="utf-8"><title>Dither kit · triangle</title>
 <style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
 <canvas id="c"></canvas><script src="../logo/logo.js"></script><script src="dither.js"></script><script src="logo-demo.js"></script><script>
-// Kit test: the Vercel triangle on a 1-bit white-phosphor screen (classic Mac), through the same any-logo pipeline.
+// Kit test: a plain triangle mark on a 1-bit white-phosphor screen (classic Mac), through the same any-logo pipeline.
 // The silhouette stays the exact flat triangle in the hold: light is carried only by Atkinson dither inside it,
 // a 1-px keyline keeps the outline, a dithered shadow falls on the ground. ?medium=crt|lcd|eink|thermal
 const Q=new URLSearchParams(location.search),MED=Q.get('medium')||'crt';
 const PRESET={crt:{bg:'#eef1ef',fg:'#0b0c0d'},lcd:{bg:'#c4cfa1',fg:'#2c3a2a'},eink:{bg:'#e4e2da',fg:'#262628'},thermal:{bg:'#f7f4ec',fg:'#1d1f26'}};
 const H=300*Math.sqrt(3)/2,cx=250,cy=272,tri=[[cx,cy-2*H/3],[cx+150,cy+H/3],[cx-150,cy+H/3]];
 const L=Logo({parts:[{outer:tri,holes:[],area:H*150}],box:[100,cy-2*H/3,400,cy+H/3],color:'#000',background:null,strokeWidth:300});
-DitherLogoDemo(document.getElementById('c'),L,{palette:PRESET[MED]||PRESET.crt,medium:MED,curvature:.07,prompt:'$ vercel --prod',res:270});
+DitherLogoDemo(document.getElementById('c'),L,{palette:PRESET[MED]||PRESET.crt,medium:MED,curvature:.07,prompt:'$ make release',res:270});
 </script></html>

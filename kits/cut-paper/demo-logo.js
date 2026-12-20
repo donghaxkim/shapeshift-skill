@@ -1,18 +1,16 @@
-// Any-logo cut paper demo (no occasion). Needs window.LOGO (from ../logos/<name>/logo.js), logo.js, cutpaper.js.
+// Any-logo cut paper demo (no occasion). Needs window.LOGO (../logo/pick.js loads ../sample/logo.js or ../logos/<name>/logo.js), logo.js, cutpaper.js.
 // Picks a treatment from the logo's stroke width:
-//   thin  (strokeWidth < 14, e.g. Mercury): no room for lace inside the strokes. The mark is cut exactly from the
+//   thin  (strokeWidth < 14, hairline marks): no room for lace inside the strokes. The mark is cut exactly from the
 //         brand-coloured sheet and lifted on spacers over two hand-cut mats (the logo grown outward), so it reads as
 //         layered card; holes stay holes (they show the mat below).
-//   lace  (strokeWidth ≥ 14, Exa, Whop, Vercel): freehand lace (K.lace) cut into the mark inside a solid frame band
+//   lace  (strokeWidth ≥ 14, e.g. the sample mark): freehand lace (K.lace) cut into the mark inside a solid frame band
 //         along every edge (outer edges and holes), over an under-sheet in an accent paper, over the ground card.
 (function(){
-const NAME=window.LOGO_NAME||'mercury';
-const GROUND={mercury:'#f4f5f9',exa:'#1018EB',whop:'#141212'};
 const C=document.getElementById('c'),L=Logo(window.LOGO);
 const hx=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
 const mixc=(a,b,t)=>{a=hx(a);b=hx(b);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const lum=c=>{const[r,g,b]=hx(c);return(.3*r+.59*g+.11*b)/255};
-const mark=L.color,ground=L.background||GROUND[NAME]||'#ece6da';
+const mark=L.color,ground=L.background||'#ece6da';
 // paper versions of screen colours: pure white is never paper-white; keep brand hue
 const paper=c=>lum(c)>.93?mixc(c,'#efe9dd',.35):c;
 const card=paper(ground),ink=paper(mark);

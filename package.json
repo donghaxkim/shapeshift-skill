@@ -1,0 +1,16 @@
+{
+  "name": "shapeshift-skill",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Filming dependencies for the shapeshift agent skill. Run `npm install && npx playwright install chromium` in the skill folder.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "playwright install chromium"
+  },
+  "dependencies": {
+    "playwright": "^1.63.0"
+  }
+}

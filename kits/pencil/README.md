@@ -60,7 +60,7 @@ scribble-in from 5.05 to 5.5 s, and it is flat again from 5.85 s.
 Open-source: none used. gszep/pencil-shader (MIT) was not needed.
 
 ## Any logo
-`demo-logo.html?logo=mercury|exa|whop` (or `#exa`; default mercury), plus the wrappers `test-<name>.html` used for the stills.
+`demo-logo.html` shows the sample mark (`../sample/logo.js`); `demo-logo.html?logo=<name>` (or `#<name>`) shows `../logos/<name>/logo.js`, made with `python3 scripts/logo_prep.py logo.svg kits/logos/<name>`.
 Load `../logos/<name>/logo.js` (from `logo_prep.py`) and `logo.js`, then `const P = K.prep(Logo(window.LOGO))` once. `P`
 caches each ring sampled every 2 units with inward normals, its corners and which way each edge faces the light
 (`cfg.light`, default upper-left), each part's long axis, a raster inside test and the block-in geometry. Then:
@@ -76,15 +76,15 @@ caches each ring sampled every 2 units with inward normals, its corners and whic
 
 **Thin-stroke mode** is chosen automatically when `L.strokeWidth < cfg.thinBelow` (36 units). Those marks get construction
 underneath, then outline arcs, then lines along the strokes. They get no hatched fill, because hatching can't hold a
-9-unit strand. Mercury (9) and Exa (28) use it; Whop (54) is hatched and stumped per part.
+9-unit strand. Line marks of 9 and 28 units use it; a bold mark (54, or the sample mark at ~56) is hatched and stumped per part.
 
-**Colour.** `cfg.flatInk` / `cfg.flatGround` set the flat (k=0) frame. They default to black on white, so the Vercel demo is unchanged. The demo
+**Colour.** `cfg.flatInk` / `cfg.flatGround` set the flat (k=0) frame. They default to black on white, so `demo-triangle.html` is unchanged. The demo
 derives the rest from `LOGO.color` / `background`:
-- dark mark: graphite in the mark's colour on a paper close to the brand ground (Mercury: #272735 on cool white)
-- light mark on a coloured ground: white pencil on paper of that colour, with construction in faint white pencil, because coloured pencil multiplies and disappears on dark paper (Exa: white on #1018EB)
-- saturated mark: coloured pencil in the brand colour does the colouring, graphite only models the shadow side, the construction is in the brand colour, and the flat logo sinks into and returns from the coloured pencil, not graphite (Whop: #FA4616)
+- dark mark: graphite in the mark's colour on a paper close to the brand ground (e.g. #272735 on cool white)
+- light mark on a coloured ground: white pencil on paper of that colour, with construction in faint white pencil, because coloured pencil multiplies and disappears on dark paper (e.g. white on #1018EB)
+- saturated mark: coloured pencil in the brand colour does the colouring, graphite only models the shadow side, the construction is in the brand colour, and the flat logo sinks into and returns from the coloured pencil, not graphite (e.g. an orange #E8501C)
 
-Small per-brand tweaks sit in the `BRAND` table in the demo.
+Small tweaks for one logo go in the `BRAND` object in the demo.
 
 **Also changed for every logo:** `K.fill` uses evenodd, hatch spacing clusters (slow noise on top of per-line jitter),
 and `K.erase` is soft by default (a wide faint halo, then three nested passes trimmed at the ends so the lift fades in and
@@ -95,7 +95,7 @@ out; pass `hard:true` for the exit scrub).
 - Lines along a stroke follow the edges, not a true centre line. At T-junctions and sharp inner corners they lift off early, which leaves small paler patches.
 - Construction is generic (box, circle, hull, axes), not a designer's real proportion grid.
 - Part shading treats each part as one cylinder-like form along its long axis, so compact, complex parts get a plain diagonal hatch.
-- A frame of Mercury takes about 0.3 s to draw, so live playback stutters on slow machines. Stills are deterministic.
+- A frame of a thin-line mark takes about 0.3 s to draw, so live playback stutters on slow machines. Stills are deterministic.
 
 ## Occasion pieces (`pencil-props.js`)
 **Marks at thumbnail (`R.bold`, default 1; `R.mark(S)`):** hatching (`hatch`, `hatchRings`, `from/to` courses) is laid at least .75 mark apart; each line stands for k old ones, so it is drawn wider (×.75k) and pressed harder (+20 % per k) to keep the value; no line (outline, accent, hatch) is under .3 mark wide and outlines are pressed 15 % firmer; eraser lifts ≥ .6 mark. The module wraps `K` for its own drawing only; the kit's API is unchanged. `R.bold=0` = the old fine drawing. Sheet legibility 0.60 → 0.63.
@@ -103,7 +103,7 @@ Load after `pencil.js`; every kit then has `K.props` (or call `PencilProps(K)`).
 own marks: freehand outlines that cross at corners, form-following hatching, a shadow-side cross layer, stump,
 eraser lifts and a last 6B accent. No fills or gradients. Each takes `progress` (0..1, draws on in that artist's order),
 `seed`, `ch` (`'g'` graphite or `'c'` the kit's coloured pencil, i.e. `cfg.accent`) and `p` (pressure scale).
-Sheet: `props.html` (`__setT`, `?still`, progress sweep 0–3.4 s), `props.png`.
+Sheet: `props.html` (`__setT`, `?still`, progress sweep 0–3.4 s).
 
 | call | piece · how it draws on |
 |---|---|

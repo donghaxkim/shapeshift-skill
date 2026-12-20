@@ -24,16 +24,16 @@ clean vector edges (press roughens every edge and misregisters each ink); flat i
 
 ## Any logo
 ```html
-<script src="../logo/logo.js"></script><script src="../logos/mercury/logo.js"></script><script src="blockprint.js"></script>
+<script src="../logo/logo.js"></script><script src="../logos/<name>/logo.js"></script><script src="blockprint.js"></script>
 const L=Logo(window.LOGO), BP=BlockPrint(canvas, BlockPrint.forLogo(L));   // inks, paper, mode from the logo
 BP.logo(L,{ink,carve}); BP.press(t,{k});                                    // ink: ground block 0..1, carve 0..1
 ```
 `BlockPrint.mode(L)` picks one of three treatments (override with `forLogo(L,{mode})`):
-- **thick** (`strokeWidth ≥ 36`, e.g. Whop): the mark is its own block in the brand ink; tone cuts carved inside each part along its long axis, lit-to-shaded across it, plus an edge keyline. A dark mark prints in key; a coloured mark in its own colour.
-- **thin** (thin strokes, e.g. Mercury): carving inside 9-unit strokes can't read, so the mark prints solid and a ground block in a tint of the brand colour is carved around it: a clear channel frees the mark, then echo cuts follow every stroke, hole and part outward, thinning with distance.
-- **reverse** (light mark on a coloured ground, e.g. Exa): white-line print. The brand ground is the block; the mark is carved out of it to paper; echo cuts ring the mark (kept a solid channel away so the mark doesn't thicken) and sparse tone cuts open the far ground. At k=0 the whole frame is the flat brand ground.
+- **thick** (`strokeWidth ≥ 36`, e.g. a bold mark, or the sample mark): the mark is its own block in the brand ink; tone cuts carved inside each part along its long axis, lit-to-shaded across it, plus an edge keyline. A dark mark prints in key; a coloured mark in its own colour.
+- **thin** (thin strokes, e.g. a 9-unit line mark): carving inside 9-unit strokes can't read, so the mark prints solid and a ground block in a tint of the brand colour is carved around it: a clear channel frees the mark, then echo cuts follow every stroke, hole and part outward, thinning with distance.
+- **reverse** (light mark on a coloured ground, e.g. white on blue): white-line print. The brand ground is the block; the mark is carved out of it to paper; echo cuts ring the mark (kept a solid channel away so the mark doesn't thicken) and sparse tone cuts open the far ground. At k=0 the whole frame is the flat brand ground.
 Colours: `L.color` → key ink (dark) or ink b (coloured); `L.background` → block ink in reverse; ground tint = brand colour mixed 20–26% into white (`groundColor` to override), `paper` to override.
-Still struggles: very fine detail under ~4 units gets eaten by the press roughness; reverse mode's far ground is an even dash field (reads as pattern); the thin-mode ground block is a square only (no circle/organic block); a dark brand ground (Mercury #171721 / Whop #141212) is not a built-in mode yet (pass inks by hand).
+Still struggles: very fine detail under ~4 units gets eaten by the press roughness; reverse mode's far ground is an even dash field (reads as pattern); the thin-mode ground block is a square only (no circle/organic block); a dark brand ground (e.g. #141212) is not a built-in mode yet (pass inks by hand).
 Field/iso-line code is original (Felzenszwalb EDT + marching squares written here).
 
 ## Occasion pieces (`blockprint-props.js`)
@@ -50,7 +50,7 @@ P.heart(cx,cy,size); P.leaf(cx,cy,ang,len); P.clover(cx,cy,size,{leaves:3|4});  
 ```
 How they draw on (`progress`): the piece is **inked** first (a roller wipe across it, ~0–0.5), then the **gouge cuts go in** one after another (~0.35–1), each cut pushing in over its own moment. Boughs and cords instead grow along their path from the first point; berries are stamped (rim, ink, then the highlight crescent is cut); snow flakes are cut out one by one (paper shows through whatever is inked under them); the snow line clears the ground to paper left→right, then its shade cuts go in.
 Details: holly = real spined outline, gouged midrib + veins, key shade cuts on one half; cord = keylined band with diagonal paper twist cuts (reads as rope at thumbnail, give it `w`≥3); fir tree = rough serrated tiers, white chevron cuts on the lit side, key cuts on the shade side; stars = ridge cut down each ray plus shade cuts on one half (faceted). Geometry is cached per params+seed, so animating progress is cheap; pieces follow the canvas transform (swing them with `g.rotate`).
-Sheet: `props.html` (`window.__setT`, `?still`, each piece draws on in turn), `props.png`.
+Sheet: `props.html` (`window.__setT`, `?still`, each piece draws on in turn).
 **Lunar New Year pieces** (same marks, same mark rule, same inked-then-cut draw-on; sheet: `props.html?sheet=lny`, `props-lny.png`, legibility 0.63 / texture 0.13 at 160 px):
 ```js
 P.rope(pts,{w,ink,progress});                       // cord along any path (keylined band + paper twist cuts)
@@ -66,4 +66,4 @@ How they draw on: the knot is tied in a knotter's order (hanging loop and frame 
 Still to do: the lantern is front-on only (no turn); the 福 strokes are a constructed regular-script skeleton, not a calligrapher's; firecracker `lit` draws a flash and chips but no smoke.
  Snow needs an inked ground under it to show (paper flakes on paper are invisible).
 
-Files: `blockprint.js`, `blockprint-props.js`, `props.html` (`?sheet=lny`), `props.png`, `props-lny.png`, `demo-vercel.html`, `demo-logo.html?logo=mercury|exa|whop` (or `#exa`), `test-*.html` wrappers, `test-*.png`, `tests.png`, `hero.png`, `winter-block-reference.html`.
+Files: `blockprint.js`, `blockprint-props.js`, `props.html` (`?sheet=lny`), `props-lny.png`, `demo-triangle.html` (a hand-built triangle, 6 s loop, `?still`, `window.__setT`), `demo-logo.html` (any logo: `demo-logo.html` shows the sample mark (`../sample/logo.js`); `demo-logo.html?logo=<name>` (or `#<name>`) shows `../logos/<name>/logo.js`, made with `python3 scripts/logo_prep.py logo.svg kits/logos/<name>`).

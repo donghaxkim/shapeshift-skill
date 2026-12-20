@@ -1,0 +1,13 @@
+# Python packages for the scripts in scripts/. Python 3.10 or newer.
+#   pip install -r requirements.txt
+# Tested with Python 3.13 and: numpy 2.5, opencv 5.0, scipy 1.18, scikit-image 0.26,
+# Pillow 13.0, CairoSVG 2.9. The lower bounds below are older releases that have every API the scripts use.
+numpy>=1.24
+opencv-python-headless>=4.8
+scipy>=1.10
+scikit-image>=0.21
+Pillow>=10.0
+# cairosvg needs the cairo system library: macOS `brew install cairo`, Debian/Ubuntu `sudo apt install libcairo2`.
+cairosvg>=2.7
+# Used by export_svg.py --mode traced (colour-trace fallback when a page has no window.__svg).
+vtracer>=0.6

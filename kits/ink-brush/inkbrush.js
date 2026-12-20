@@ -89,7 +89,7 @@ void main(){vec2 q=u*500.;
  vec3 paper=mix(P0,P+(pulp-.5)*.055+fl*.012*fibAmt+hair*.006-(1.-v(q*.9))*.012+(h(q*1.7)-.5)*.014,k);
  vec3 Ik=mix(I0,I,k);
  // dark ink multiplies into the paper (diluted sumi reads warm-grey); a light ink on a dark/coloured paper
- // (white gofun on indigo, Exa) lays on top like body colour: same tone logic, mixed instead of multiplied
+ // (white gofun on indigo) lays on top like body colour: same tone logic, mixed instead of multiplied
  float lightInk=step(dot(P,vec3(.3,.59,.11))+.05,dot(I,vec3(.3,.59,.11)));
  vec3 dilC=vec3(.58,.57,.55)*mix(vec3(1.),I*1.6+.2,.25);
  vec3 tone=mix(vec3(1.),mix(dilC,Ik,smoothstep(.3,1.,a)),dens);
@@ -243,7 +243,7 @@ window.InkBrush=function(canvas,opts={}){
   // short spurs pruned and paths joined straight through junctions. Each stroke is a centre line whose points carry
   // the local width ([x,y,w]), so one brush stroke covers one bar / ring / strut of the mark — the stroke's own edges
   // make the silhouette. Closed rings (circles, loops) become one stroke that goes round and overlaps its start.
-  // Blobby parts (wider than o.mass, default 110 units, e.g. the Vercel triangle) get edge strokes laid along the
+  // Blobby parts (wider than o.mass, default 110 units, e.g. a solid triangle) get edge strokes laid along the
   // outline (side mode) plus a grey sweep inside. Returns [{pts,closed,len,w,part}] in painting order (top→bottom).
   IB.plan=(L,o={})=>{const sw=L.strokeWidth||20,sc=Math.max(1,Math.min(3,(o.px??20)/sw)),N=Math.round(U*sc);
     const c=document.createElement('canvas');c.width=c.height=N;const h=c.getContext('2d');h.setTransform(sc,0,0,sc,0,0);h.fillStyle='#fff';h.fill(L.path,'evenodd');
@@ -309,7 +309,7 @@ window.InkBrush=function(canvas,opts={}){
       let len=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
       const ws=pts.map(p=>p[2]).sort((a,b)=>a-b);if(len<Math.max(12,1.3*ws[Math.floor(ws.length*.6)]))continue;
       out.push({pts,closed:p.loop,len,w:ws[Math.floor(ws.length*.6)]})}
-    // BAR parts: a solid part without holes that is close to a rectangle (Whop's bars, a stick, a slash) is one broad
+    // BAR parts: a solid part without holes that is close to a rectangle (a bar, a stick, a slash) is one broad
     // stroke along its long axis — the medial axis of a short fat bar is mostly corner spurs, so use its shape instead.
     L.parts.forEach((part,pi)=>{if(part.holes.length)return;const r=L.sample(part.outer,240);let mx=0,my=0;r.forEach(q=>{mx+=q[0];my+=q[1]});mx/=r.length;my/=r.length;
       // long axis = the direction across which the part is thinnest (a parallelogram's long sides), not PCA

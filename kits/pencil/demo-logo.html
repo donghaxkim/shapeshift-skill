@@ -1,19 +1,15 @@
 <!doctype html><html><meta charset="utf-8"><title>Pencil kit · any logo</title>
 <style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
 <canvas id="c"></canvas>
-<script>
-// ?logo=mercury|exa|whop (or #mercury …). Any folder in ../logos/ made by logo_prep.py works.
-var NAME=(new URLSearchParams(location.search).get('logo')||location.hash.slice(1)||window.LOGO_NAME||'mercury').replace(/[^a-z0-9_-]/gi,'');
-document.write('<script src="../logos/'+NAME+'/logo.js"><\/script>');
-</script>
+<!-- no ?logo: the sample mark (../sample/logo.js); ?logo=<name> or #<name>: ../logos/<name>/logo.js (scripts/logo_prep.py) -->
+<script src="../logo/pick.js"></script>
 <script src="logo.js"></script><script src="pencil.js"></script><script>
 // The plain logo, flat (k=0) → a designer's pencil study → flat again. 6 s, no occasion.
 // Colour per brand: the mark's colour and ground drive the paper, the graphite and the flat frame.
 const LG=Logo(window.LOGO),light=c=>{const h=c.replace('#','');const v=h.length===3?[...h].map(x=>x+x).join(''):h;const[r,g,b]=[0,2,4].map(i=>parseInt(v.slice(i,i+2),16));return(.299*r+.587*g+.114*b)/255};
-const BRAND={ // optional per-brand tuning; anything not listed is derived from LOGO.color / LOGO.background
-  mercury:{paper:'#eef0f2',graphite:'#272735',accent:'#6b93cf',ground:'#f4f5f9'},
-  exa:{paper:'#1018EB',graphite:'#ffffff',accent:'#ffffff'},
-  whop:{paper:'#f3eee6',graphite:'#2a2422',accent:'#FA4616',colour:.85}}[NAME]||{};
+// optional tuning for one logo, e.g. {paper:'#f3eee6',graphite:'#2a2422',accent:'#e8501c',colour:.85,ground:'#ffffff'};
+// anything unset is derived from LOGO.color / LOGO.background
+const BRAND={};
 const ink=LG.color||'#222',ground=BRAND.ground||LG.background||'#ffffff',onDark=light(ground)<.5&&light(ink)>.5;
 // a light mark on a coloured ground: white pencil on coloured paper. A dark mark: graphite (in the mark's colour if it is dark),
 // and a strongly coloured mark (e.g. orange) gets coloured pencil for its tone under graphite.
