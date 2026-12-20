@@ -1,6 +1,6 @@
 # shapeshift
 
-Your logo, made for the moment.
+animate your logo!
 
 ![shapeshift: logos turned into Christmas, Lunar New Year, Halloween, Valentine's Day and Diwali animations](docs/demo.gif)
 
