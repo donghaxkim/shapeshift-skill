@@ -1,9 +1,9 @@
 ---
-name: special-logo
+name: shapeshift
 description: Turn a company logo into a short looping animation for a holiday, season or special event (Christmas, Lunar New Year, Halloween, Diwali, Pride, a launch, an anniversary, a sports event, a partnership), in which the logo itself transforms into the occasion and comes home again, in an authored art style (cut paper, pencil sketch, paint, print, glass, felt, clay, photoreal…, never clip-art), delivered as animated code and video with sound. Use it whenever someone wants a seasonal, holiday or event version of a logo, a festive logo animation, a "Google Doodle" style treatment of their mark, a holiday social post or splash animation built from a brand mark, or asks to make their logo "do something" for an occasion, even if they don't use the word animation.
 ---
 
-# Special logo
+# Shapeshift
 
 The job: the original logo opens, transforms into a form of the occasion that only this logo could become, holds it, and returns home, in a loop that someone who knows the occasion names with the sound off, that is still unmistakably this brand's mark, and that looks like a studio spent a week on it.
 

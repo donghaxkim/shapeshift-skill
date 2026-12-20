@@ -1,4 +1,4 @@
-# Sound research — special-logo media kits
+# Sound research — shapeshift media kits
 
 Scope: procedural (numpy/scipy, 48 kHz) foley that sounds like the physical medium, driven by stroke data.
 Notation: BP = band-pass (2nd-order unless stated), LP/HP = Butterworth, fc = cutoff/centre, Q = quality factor.
