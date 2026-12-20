@@ -1,21 +1,16 @@
 <!doctype html><html><meta charset="utf-8"><title>Ink brush kit · any logo</title>
 <style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
 <canvas id="c"></canvas>
-<script>
-// ?logo=mercury|exa|whop (or #mercury …). Default mercury. The test-*.html wrappers set window.LOGO_NAME.
-var NAME=window.LOGO_NAME||(new URLSearchParams(location.search).get('logo'))||location.hash.slice(1)||'mercury';
-document.write('<script src="../logos/'+NAME+'/logo.js"><\/script>');
-</script>
+<!-- no ?logo: the sample mark (../sample/logo.js); ?logo=<name> or #<name>: ../logos/<name>/logo.js (scripts/logo_prep.py) -->
+<script src="../logo/pick.js"></script>
 <script src="../logo/logo.js"></script><script src="inkbrush.js"></script><script>
 // The plain logo (no occasion): flat brand logo → it sinks into the paper and fades → the brush paints it back, one
 // stroke per bar / ring / strut of the mark along its centre line, at brush speed → the ink soaks → a seal with the
-// brand initial presses → hold → back to the flat logo. Same timing as demo-vercel.html.
+// brand initial presses → hold → back to the flat logo. Same timing as demo-triangle.html.
 const L=Logo(window.LOGO);
-// brand inks and papers. A light mark on a coloured ground (Exa: white on blue) paints white body colour on blue paper.
-const BRAND={mercury:{paper:'#f2f2f0',ink:'#272735',flatPaper:'#f4f5f9',seal:'#c3361e',initial:'M'},
-  exa:{paper:'#1d24e0',ink:'#f7f5ee',flatPaper:'#1018EB',seal:'#f3efe4',initial:'E',dry:.35},
-  whop:{paper:'#f1eadc',ink:'#f04a1a',flatPaper:'#ffffff',seal:'#141212',initial:'W'}};
-const b=BRAND[NAME]||{paper:'#efe7d4',ink:L.color||'#1b1917',flatPaper:L.background||'#ffffff',seal:'#c3361e',initial:'印'};
+// inks and papers from the mark. For a brand, set the paper, the seal colour and its initial here; a light mark on a
+// coloured ground (white on blue) paints white body colour on paper of that colour, e.g. {paper:'#1d24e0',ink:'#f7f5ee',dry:.35}.
+const b={paper:'#efe7d4',ink:L.color||'#1b1917',flatPaper:L.background||'#ffffff',seal:'#c3361e',initial:'印'};
 const T=6,C=document.getElementById('c'),IB=InkBrush(C,{paper:b.paper,ink:b.ink,seal:b.seal,flatPaper:b.flatPaper,flatInk:L.color||b.ink});
 const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b2,c,d)=>ss((t-a)/(b2-a))*(1-ss((t-c)/(d-c)));
 const PLAN=IB.plan(L);

@@ -1,8 +1,0 @@
-<!doctype html><html><meta charset="utf-8"><title>Dither kit · any logo</title>
-<style>html,body{margin:0;height:100%;background:#0c0d0d;overflow:hidden}canvas{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:min(100vw,100vh)}</style>
-<canvas id="c"></canvas>
-<script>window.LOGO_NAME='whop'||(new URLSearchParams(location.search).get('logo')||location.hash.slice(1)||'mercury').replace(/[^a-z0-9_-]/gi,'');
-document.write('<script src="../logos/'+LOGO_NAME+'/logo.js"><\/script>')</script>
-<script src="../logo/logo.js"></script><script src="dither.js"></script><script src="logo-demo.js"></script>
-<script>const L=Logo(window.LOGO),B=DITHER_BRANDS[LOGO_NAME]||{};
-DitherLogoDemo(document.getElementById('c'),L,{palette:Dither.logoPalette(L,B.bg)});</script></html>

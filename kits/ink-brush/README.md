@@ -55,17 +55,17 @@ Strokes land one at a time in stroke order (for the triangle: left fall 丿 and 
 
 ## Any logo
 ```js
-const L = Logo(window.LOGO);                       // ../logo/logo.js + ../logos/<name>/logo.js
+const L = Logo(window.LOGO);                       // ../logo/logo.js + ../logos/<name>/logo.js (or ../sample/logo.js)
 const IB = InkBrush(canvas,{paper, ink:L.color, flatPaper:L.background||'#fff', flatInk:L.color});
 const plan = IB.plan(L);                           // once: the strokes a painter would use (cached by you)
 IB.paintPlan(L, plan, t, {t0:1.2, t1:3.45, fade, dry:.55});   // inside: IB.trim(L.path, ~0.12·strokeWidth, …)
 IB.soak(t,{k, soak, reach:Math.min(1,Math.max(.3,L.strokeWidth/28))});
 ```
-- **How the plan is made.** The mark is rasterised and its medial axis found: an exact distance transform, Zhang–Suen thinning, then a trace into paths. Junction pixels are clustered, short spurs pruned, and paths joined straight through junctions. Each stroke runs along a centre line whose points carry the local width, so **one stroke paints one strut, ring or band**. Closed rings go round once and overlap their own start. Hole-free parts that are roughly bar-shaped (Whop) become one broad stroke along their thinnest axis that follows the local width. Very wide solid marks (over 110 units) switch to *mass* mode: side strokes along the outline plus grey sweeps inside. That mode is untested on a real logo.
-- **Thin strokes** (strokeWidth under 16, Mercury): fewer bristles, a high pressure floor (strokes stay full width so the knot reads), and the bleed reach shrunk with `reach` so halos don't grey the gaps.
-- **Colour.** `ink`/`paper` are the k=1 medium, `flatInk`/`flatPaper` the k=0 logo. A light ink on a darker paper (Exa: white on blue) is laid as body colour (gofun on dyed paper) instead of multiplying. Whop paints in vermilion on cream with a black seal. The seal takes the brand initial (`style:'baiwen'`, any font).
-- **Still struggles.** Sharp mitred corners get rounded or slightly blobby where strokes overlap (Exa's chamfered bottom corners). The pointed tips of tapering wedges are not fully reached (Whop's left bar). Stroke order is simply top to bottom, not true calligraphic order. The thin-line mode is legible but less painterly than a broad mark: at 9 units there is little room for flying white. Mass mode is a fallback, not tuned.
-- `demo-logo.html?logo=mercury|exa|whop` (or `#exa`). `test-*.html` are fixed wrappers used for filming.
+- **How the plan is made.** The mark is rasterised and its medial axis found: an exact distance transform, Zhang–Suen thinning, then a trace into paths. Junction pixels are clustered, short spurs pruned, and paths joined straight through junctions. Each stroke runs along a centre line whose points carry the local width, so **one stroke paints one strut, ring or band**. Closed rings go round once and overlap their own start. Hole-free parts that are roughly bar-shaped become one broad stroke along their thinnest axis that follows the local width. Very wide solid marks (over 110 units) switch to *mass* mode: side strokes along the outline plus grey sweeps inside. That mode is untested on a real logo.
+- **Thin strokes** (strokeWidth under 16): fewer bristles, a high pressure floor (strokes stay full width so the knot reads), and the bleed reach shrunk with `reach` so halos don't grey the gaps.
+- **Colour.** `ink`/`paper` are the k=1 medium, `flatInk`/`flatPaper` the k=0 logo. A light ink on a darker paper (white on blue) is laid as body colour (gofun on dyed paper) instead of multiplying. The seal takes the brand initial (`style:'baiwen'`, any font).
+- **Still struggles.** Sharp mitred corners get rounded or slightly blobby where strokes overlap (chamfered corners). The pointed tips of tapering wedges are not fully reached . Stroke order is simply top to bottom, not true calligraphic order. The thin-line mode is legible but less painterly than a broad mark: at 9 units there is little room for flying white. Mass mode is a fallback, not tuned.
+- `demo-logo.html` shows the sample mark (`../sample/logo.js`); `demo-logo.html?logo=<name>` (or `#<name>`) shows `../logos/<name>/logo.js`, made with `python3 scripts/logo_prep.py logo.svg kits/logos/<name>`.
 
 ## Occasion pieces (`inkbrush-props.js`)
 **Marks at thumbnail (`IB.props.bold`, default 1; `.mark(S)`):** no stroke is narrower than .5 mark (needle flicks, veins, cords, hooks), bough flicks are ≥ .9 mark apart and ≥ 2.2 marks long, lifted snow ≥ .45 mark across: fewer, fuller strokes, the way a painter simplifies a small motif. `bold 0` = the old fine brushwork. This kit already held at 160 px (0.69).
@@ -84,7 +84,7 @@ P.cord(a,b) · P.ribbon(pts) · P.bow(x,y,s) · P.bauble(x,y,r,{ball:true})
 P.heart(x,y,s) · P.leaf(x,y,len,ang) · P.clover(x,y,s)
 P.lantern · P.tassel · P.plum · P.firecrackers · P.coin · P.doufang   // Lunar New Year, below
 ```
-**How they draw on:** `p` runs the strokes in painting order at brush speed (`brushT`): stem before needles, trunk then tiers from the top, one leaf half then the other, star petals round the centre, dabs one by one. Lifts come last (snow caps at p > .82, highlights when the dab lands, spatter in three bursts). Use `fade` (0..1) to take a piece back out with the rest of the ink. `props.html` shows all pieces on one sheet with a progress sweep (`__setT`, `?still`, hold at t = 6); `props.png` is the 1080 still.
+**How they draw on:** `p` runs the strokes in painting order at brush speed (`brushT`): stem before needles, trunk then tiers from the top, one leaf half then the other, star petals round the centre, dabs one by one. Lifts come last (snow caps at p > .82, highlights when the dab lands, spatter in three bursts). Use `fade` (0..1) to take a piece back out with the rest of the ink. `props.html` shows all pieces on one sheet with a progress sweep (`__setT`, `?still`, hold at t = 6).
 **Lunar New Year pieces** (`props.html?set=lny`, `props-lny.png`; 160 px check on the sheet: legibility 0.69, texture 0.095 PASS):
 ```js
 P.lantern(x,y,r,{rot, swing, cord, tassel, ribs:5, squash:.9, only:['cord','body','ribs','caps','tassel'], body:false})
@@ -102,5 +102,5 @@ P.doufang(x,y,s,{text:'福', upsideDown, glyph:.62, font})  // diamond-set red s
 **Limits:** red is the seal-paste channel, so berries/stars/bows print with a slightly patchy paste texture; there is no third colour (no gold). Lifts inside `IB.trim` only take off ink painted in that trim layer.
 
 ## Files
-`inkbrush.js` (the kit), `inkbrush-props.js` + `props.html` / `props.png` (occasion pieces; `props.html?set=lny` / `props-lny.png` for Lunar New Year), `demo-vercel.html` (6 s loop, `__setT`, `?still`; hold frame t = 4.4), `demo-logo.html` and `test-{mercury,exa,whop}.html` (any logo), `hero.png`, `sheet.png` (t = 0, .9, 1.4, 1.9, 2.4, 2.9, 3.4, 3.8, 4.4, 5.4), `compare.png` (hero beside Sengai, Jakugon and Hakuin details), `test-{mercury,exa,whop}.png` and `tests.png` (flat above, painted below), `refs/` (Met Open Access, see `refs/SOURCES.md`).
+`inkbrush.js` (the kit), `inkbrush-props.js` + `props.html` (occasion pieces; `props.html?set=lny` / `props-lny.png` for Lunar New Year), `demo-triangle.html` (a hand-built triangle, 6 s loop, `__setT`, `?still`; hold frame t = 4.4), `demo-logo.html` (any logo; no query = the sample mark). Built against Met Open Access references (Sengai, Jakugon, Hakuin; not shipped).
 No third-party code is used. p5.brush was not used. The bristle model and shader are original.

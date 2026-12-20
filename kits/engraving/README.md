@@ -75,12 +75,12 @@ plate. At `k = 0` you get the clean drawing: pure ink on white with no paper eff
 - A tidy fishnet ground. Here the lathe has a swirl (`wave`, `twist`) and is weighted toward the rim, like the security
   lace on 19th-century notes.
 
-Open-source: none used. Everything is written from scratch. The references are in `refs/` (public domain, Met Open
-Access).
+Open-source: none used. Everything is written from scratch. The references used were public-domain Met Open
+Access prints (not shipped).
 
 ## Any logo
-`demo-logo.html?logo=mercury|exa|whop` (or `#exa`; default mercury) engraves a plain mark with no occasion. The
-`test-*.html` pages are the same page with the logo fixed (for `shoot.mjs`). `demo-vercel.html` is unchanged.
+`demo-logo.html` engraves a plain mark with no occasion: with no query the sample mark (`../sample/logo.js`), with
+`?logo=<name>` (or `#<name>`) `../logos/<name>/logo.js` from `logo_prep.py`. `demo-triangle.html` is a hand-built triangle.
 
 **Passing a logo.** Load `../logo/logo.js` and a `logo.js` from `logo_prep.py`, then build the form once:
 ```js
@@ -97,20 +97,20 @@ raised relief: the face of each stroke that turns toward the light gets thin lin
 heavy ones. The vignette ground is a ruled tint whose tone is knocked out by `FO.d`, so the lines break and taper an
 even distance from the silhouette.
 
-**Thin strokes** (`L.strokeWidth < 16`, e.g. Mercury): there's no room for hatching inside, so the strokes stay solid
+**Thin strokes** (`L.strokeWidth < 16`, e.g. a 9-unit line mark): there's no room for hatching inside, so the strokes stay solid
 ink and the engraving goes round them. Echo contours fill the counters and holes, heavier on the side away from the
-light, so an interlace reads as a relief. Strokes from ~16 to 30 units (Exa) get 5–7 lines across.
+light, so an interlace reads as a relief. Strokes from ~16 to 30 units get 5–7 lines across.
 
 **Colour.** `Engraving(canvas, {paper, inks:{key, a}, flat:{paper, key}})`: `flat` is what k=0 shows (the brand
-ground and the mark colour), `paper`/`key` are the print. An ink lighter than the paper (white on Exa blue) is printed
+ground and the mark colour), `paper`/`key` are the print. An ink lighter than the paper (white on blue) is printed
 opaque instead of multiplied, and the demo swaps the light: for a light ink, ink marks light, so lit faces and
-the glow side carry the heavy lines. The demo uses the brand colours: Mercury navy on #f4f5f9, Exa white on #1018EB,
-Whop orange as the key with Whop's #141212 as the second ink for the ground and border.
+the glow side carry the heavy lines. The demo takes the colours from the logo (`L.color`, `L.background`); the `BR` object in `demo-logo.js` overrides
+them for one logo, e.g. an orange key with #141212 as the second ink for the ground and border.
 
-**What still struggles.** Sharp inner corners and T-junctions (the top of Exa's pyramid) make tight, wiggly little
+**What still struggles.** Sharp inner corners and T-junctions (the top of a line-drawn pyramid) make tight, wiggly little
 contours where the distance field has a ridge. The lit/shaded split along a thick bar's centre line is a hard step
 (faceted, like the pyramid's ridge), not a smooth roll. Light ink on a dark ground looks more like a reversed
-banknote than a classic engraving, and the lit-side lines make Exa's strokes read a little thinner than the flat mark.
+banknote than a classic engraving, and the lit-side lines make light strokes read a little thinner than the flat mark.
 The distance field is a 1000² raster, so features under ~1 unit are softened. Under ~400 px the fine ground aliases
 into dashes.
 
@@ -122,7 +122,7 @@ opaque if lighter than the paper). Use it for cords, berries, bows, hearts. Draw
 **Marks at thumbnail (`P.bold`, default 1; `P.mark(S)`):** every line family (courses, contours, rules, `E.lines`) is laid at least .85 mark apart, measured over the family's real extent, with fewer lines each swelling wider so the tone (width/spacing) is kept; single lines (keylines, outlines, flicks, needles, rays) are at least .2 mark half-width; fir needles ≥ 2 marks long and .9 mark apart. `P.bold=0` = the fine banknote spacing (only for a piece that fills the frame). Sheet legibility 0.50 → 0.55: the fir tree's needle mass still reads as tone at 160 px.
 Load it after `engraving.js`; every instance then has `E.props`. Every piece is cut with the kit's own marks (swelling,
 tapering burin lines, tone by line width, flicks, keylines) and printed by `E.print`: no fills, no gradients. Sheet:
-`props.html` (`?still`, `window.__setT`, staggered draw-on sweep then a tarlatan wipe), `props.png`.
+`props.html` (`?still`, `window.__setT`, staggered draw-on sweep then a tarlatan wipe).
 ```js
 const P = E.props;            // all take {progress 0..1, seed, ink:'key'|'a'|'b', light:[lx,ly]}
 P.fir(pathOrFn, {needle, w, stem, shoots, shootAt:[[u,side,len],..]})  // bough: stem, drooping side shoots, needles

@@ -1,7 +1,7 @@
 """Read the strokes off a filmed loop, so the sound follows what is actually being made.
 
-    node scripts/shoot.mjs piece.html frames /tmp/score_frames 300 160 50   # small and fast: 160 px, 50 fps
-    python3 scripts/stroke_score.py /tmp/score_frames score.json --fps 50
+    node scripts/shoot.mjs piece.html frames score_frames 300 160 50   # small and fast: 160 px, 50 fps
+    python3 scripts/stroke_score.py score_frames score.json --fps 50
 
 It works on pixels, so it fits every kit and any page: it measures how much "ink" (distance from the
 ground colour) each part of the frame gains or loses from frame to frame, on a coarse blurred grid so

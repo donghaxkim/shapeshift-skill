@@ -1,4 +1,4 @@
-// Shared 6 s timeline for any logo (used by demo-logo.html, test-*.html and demo-vercel.html).
+// Shared 6 s timeline for any logo (used by demo-logo.html and demo-triangle.html).
 //   DitherLogoDemo(canvas, L, {palette, medium, prompt, curvature, bloom, res})   → sets window.__setT, runs unless ?still
 // 0–0.5 s flat logo; the screen comes on and the picture resolves coarse → fine out of static; light swings across:
 // thick marks are shaded inside by Atkinson dither (keyline keeps the exact silhouette), every mark casts a dithered
@@ -44,5 +44,3 @@ window.DitherLogoDemo=function(C,L,o={}){
   if(!location.search.includes('still')){let t0;requestAnimationFrame(function f(n){t0??=n;draw(Math.floor((n-t0)/1000*12)/12);requestAnimationFrame(f)})}
   return D;
 };
-// brand grounds for the test logos (the loader only knows a background when the SVG had one)
-window.DITHER_BRANDS={mercury:{bg:'#f4f5f9'},exa:{},whop:{bg:'#141212'}};

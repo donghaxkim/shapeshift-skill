@@ -31,7 +31,7 @@ if a.src.lower().endswith('.svg'):
             t = m.group(0); w = re.search(r'width="([\d.]+)', t); h = re.search(r'height="([\d.]+)', t)
             if w and h and W and float(w.group(1)) >= W * .98 and float(h.group(1)) >= H * .98:
                 f = re.search(r'fill="([^"]+)"', t); bg = f.group(1) if f else None; s = s.replace(t, '')
-    fills = [f for f in re.findall(r'fill="(#[0-9a-fA-F]{3,8})"', s)]
+    fills = [f for f in re.findall(r'fill="(#[0-9a-fA-F]{3,8})"', s)] or re.findall(r'stroke="(#[0-9a-fA-F]{3,8})"', s)   # line-only marks: their stroke colour
     col = max(set(fills), key=fills.count) if fills else '#000000'
     png = cairosvg.svg2png(bytestring=s.encode(), output_width=R, output_height=int(R * (H / W)) if W else R)
     im = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED)

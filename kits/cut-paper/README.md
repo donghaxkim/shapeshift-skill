@@ -21,7 +21,7 @@ Layered cut paper: jianzhi lace, stacked coloured card on spacers (Zim&Zou, Goog
 
 ## How it should move
 Stop-motion, not tweens: animate on twos (12 fps). Windows appear one cut at a time; sheets **lift with stagger** (shadow grows and softens as each rises) and settle with a small overshoot, like card on foam spacers; hand-placed pieces nudge a fraction of a unit between frames while moving. Pieces slide (`move`) or fold in (`fold`). Never morph or squash paper; paper is rigid.
-Demo (`demo-vercel.html`, 6 s, `__setT`, `?still`): flat logo → black sheet on card → knife cuts sawtooth, crescents, grains, petals (12 fps) revealing red and gold sheets → the three sheets lift in turn → hold → settle, cut-outs laid back in reverse → flat logo.
+Demo (`demo-triangle.html`, a hand-built triangle, 6 s, `__setT`, `?still`): flat logo → black sheet on card → knife cuts sawtooth, crescents, grains, petals (12 fps) revealing red and gold sheets → the three sheets lift in turn → hold → settle, cut-outs laid back in reverse → flat logo.
 
 ## What makes cut paper look fake (and what the kit does)
 - Perfect vector edges → knife facets, overcuts, sub-pixel fibre on the edge.
@@ -34,15 +34,15 @@ Demo (`demo-vercel.html`, 6 s, `__setT`, `?still`): flat logo → black sheet on
 ## Limits
 4 sheets + card (pack more pieces of the same height into one sheet; colours are per-pixel so one sheet can hold several papers). No true 3D curl. The lace you design matters more than the shader: dense, hand-irregular, mirror-symmetric motifs read most like real jianzhi.
 
-No third-party code. Refs: `refs/SOURCES.md` (Met Open Access, CC0).
+No third-party code. References used while building it: Met Open Access (CC0) cut-paper pieces (not shipped).
 
 ## Any logo
-`demo-logo.html?logo=mercury|exa|whop` (or `#exa`; `test-<name>.html` wrappers for filming). Logic in `demo-logo.js`: `L=Logo(window.LOGO)`, `F=K.field(L)`, rings from `L.polys()`. Treatment by `L.strokeWidth`:
-- **thin (< 14, Mercury)**: no lace (no room). The mark is cut exactly from brand paper and lifted over two mats (`grow` 5.5 and 13), white and tinted ground; holes show the mat, so they stay holes.
-- **medium (14–40, Exa)**: two rows of rice-grain windows walked along each stroke (`bands:[['leaf',…,'tan']]`), slits in the gaps, frame ≈ 0.14·stroke.
-- **thick (≥ 40, Whop, Vercel)**: full lace with sawtooth row, scaled by stroke width.
-Colours: card = `L.background` (or brand ground), top sheet = `L.color` (pure white made paper-white), accent under-sheet = darker ground for a light mark (Exa), gold-tinted mark on a dark ground (Whop), lightened mark otherwise.
-Struggles: dark grounds hide the cast shadows (Whop reads by its rims, less by depth); thin logos get no lace, only layering; lace bands on tight curves/corners leave sparse spots; the lace is generic (leaf/drop/crescent families), not motif-specific to an occasion.
+`demo-logo.html` shows the sample mark (`../sample/logo.js`); `demo-logo.html?logo=<name>` (or `#<name>`) shows `../logos/<name>/logo.js`, made with `python3 scripts/logo_prep.py logo.svg kits/logos/<name>`. Logic in `demo-logo.js`: `L=Logo(window.LOGO)`, `F=K.field(L)`, rings from `L.polys()`. Treatment by `L.strokeWidth`:
+- **thin (< 14, e.g. a 9-unit line mark)**: no lace (no room). The mark is cut exactly from brand paper and lifted over two mats (`grow` 5.5 and 13), white and tinted ground; holes show the mat, so they stay holes.
+- **medium (14–40)**: two rows of rice-grain windows walked along each stroke (`bands:[['leaf',…,'tan']]`), slits in the gaps, frame ≈ 0.14·stroke.
+- **thick (≥ 40, e.g. the sample mark, a solid triangle)**: full lace with sawtooth row, scaled by stroke width.
+Colours: card = `L.background` (or brand ground), top sheet = `L.color` (pure white made paper-white), accent under-sheet = darker ground for a light mark (white on blue), gold-tinted mark on a dark ground, lightened mark otherwise.
+Struggles: dark grounds hide the cast shadows (a mark on #141212 reads by its rims, less by depth); thin logos get no lace, only layering; lace bands on tight curves/corners leave sparse spots; the lace is generic (leaf/drop/crescent families), not motif-specific to an occasion.
 
 ## Relief (folds and scores), added for the occasion pieces
 Each sheet now has a hidden **relief map** as well as its colour. Only `K.light` reads it, scaled by `k`, so k=0 stays the flat original and the silhouettes don't change. Folded paper is flat facets, so the tones are flat per facet, not airbrushed.
@@ -87,5 +87,5 @@ Same rules (cut, folded/scored, laid in hand order; `progress` 0..1; `P.mark`/`P
 `props.html?set=lny` lays all of them on one sheet (lantern and tassel swinging). Thumbnail check (640 px sheet, `thumb_check.py`): legibility 0.658 (PASS), texture 0.044 (cut paper is flat by nature, as for the Christmas sheet: 0.65 / 0.042).
 Known limits: the swing rotates the piece's pixels on its layer, so rebuild that layer each tick (keep swinging pieces on a layer of their own); the coin's hole and the tassel's slits are windows and cut through anything earlier on the same layer; the 福 glyph depends on the viewer's fonts.
 
-`props.html` shows all the pieces on one sheet, laid on in sequence (`__setT`, `?still`, 6 s loop). `props.png` is the finished sheet.
+`props.html` shows all the pieces on one sheet, laid on in sequence (`__setT`, `?still`, 6 s loop).
 Known limits: the pieces in one sheet share one height (overlap shade fakes the stacking). The snow `fall` is a scroll, not a tumble. Flakes are small at thumbnail size.

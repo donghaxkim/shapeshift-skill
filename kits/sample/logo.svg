@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Shapeshift sample mark: an original, made-up logo (a ring with its cut-out piece), free to use for testing the kits. -->
+  <rect width="200" height="200" fill="#F4F1EA"/>
+  <path fill="#1F4FD8" d="M164.44 72.65 A70 70 0 1 1 127.35 35.56 L117.19 59.50 A44 44 0 1 0 140.50 82.81 Z"/>
+  <circle fill="#1F4FD8" cx="140.31" cy="59.69" r="11"/>
+</svg>

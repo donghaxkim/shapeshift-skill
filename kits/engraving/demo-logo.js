@@ -4,19 +4,16 @@
 // round the mark, and a ruled border. Hold. A tarlatan wipe takes the ornament off and the lines swell back to the flat
 // logo. Thin-stroke marks (L.strokeWidth < 16) keep their strokes solid and are engraved around instead.
 (function(){
-const NAME=window.LOGO_NAME;
-const BR={ // brand inks and grounds per test logo; any other logo falls back to its own L.color / L.background
-  mercury:{paper:'#f4f5f9',key:'#272735',a:'#4a4d66',flatPaper:'#f4f5f9',ground:.36},
-  exa:{paper:'#1018EB',key:'#ffffff',a:'#9aa0ff',flatPaper:'#1018EB'},
-  whop:{paper:'#f8f3ea',key:'#FA4616',a:'#141212',flatPaper:'#ffffff',ground:.22},
-}[NAME]||{};
+// optional tuning for one logo, e.g. {paper:'#f8f3ea',key:'#e8501c',a:'#141212',flatPaper:'#ffffff',ground:.22}
+// (a: second ink for the ground and border; ground: its strength); anything unset comes from L.color / L.background
+const BR={};
 const L=Logo(window.LOGO),F=Engraving.form(L),FO=Engraving.form(L,{outer:true,res:1});
 const T=6,C=document.getElementById('c');
 const key=BR.key||L.color||'#1c1916',paper=BR.paper||L.background||'#f1e6cc';
 const E=Engraving(C,{paper,inks:{key,a:BR.a||key},flat:{paper:BR.flatPaper||L.background||'#ffffff',key},plate:[24,24,476,476]});
 const cl=x=>x<0?0:x>1?1:x,ss=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)},win=(t,a,b,c,d)=>ss((t-a)/(b-a))*(1-ss((t-c)/(d-c))),mix=(a,b,k)=>a+(b-a)*k;
 const hexL=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));return(.3*v[0]+.59*v[1]+.11*v[2])/255};
-const light=hexL(key)>hexL(paper);   // a light mark on a dark/brand ground (Exa)
+const light=hexL(key)>hexL(paper);   // a light mark on a dark/brand ground
 const sw=L.strokeWidth,thin=sw<16,sp=thin?1.9:Math.max(1.8,Math.min(2.5,sw/12));
 const [bx0,by0,bx1,by1]=L.box,cx=(bx0+bx1)/2,cy=(by0+by1)/2,bh=by1-by0;
 const Lx=-.62,Ly=-.78;                                   // toward the light (upper left)

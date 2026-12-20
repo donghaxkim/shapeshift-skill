@@ -25,10 +25,12 @@ import numpy as np, cv2
 
 ap = argparse.ArgumentParser(); ap.add_argument('page'); ap.add_argument('--hold', type=float, required=True)
 ap.add_argument('--size', type=int, default=512); ap.add_argument('--out'); ap.add_argument('--t0', type=float, default=0.0)
-a = ap.parse_args(); here = os.path.dirname(os.path.abspath(__file__))
+a = ap.parse_args(); here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
+from deps import need
 
 def shot(t, path):
-    subprocess.run(['node', os.path.join(here, 'shoot.mjs'), a.page, 'still', path, str(t), str(a.size)], check=True, stdout=subprocess.DEVNULL)
+    if subprocess.run([need('node'), os.path.join(here, 'shoot.mjs'), a.page, 'still', path, str(t), str(a.size)], stdout=subprocess.DEVNULL).returncode:
+        sys.exit('could not film the page (see the message above)')
     return cv2.imread(path)
 
 with tempfile.TemporaryDirectory() as d:
